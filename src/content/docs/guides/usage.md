@@ -1,0 +1,58 @@
+---
+title: Usage
+description: Assignments, dotenv files, edit, open, start, shebangs, and .vrun scripts.
+---
+
+Tokens before the command are environment assignments or dotenv paths. An assignment looks like `NAME=value`. A path is a dotenv file when it exists and the file name is `.env` or ends in `.env`. Inline assignments override values from the file.
+
+```sh
+vrun MY_VAR=test ./path/to/.env dotnet build
+```
+
+`--env-file <path>` loads a dotenv file even when the name does not match. `--` ends `vrun` parsing. The next token is the command.
+
+## Edit
+
+`-e` / `--edit` opens a file in `$VISUAL`, then `$EDITOR`, then `vi` on Unix or `notepad` on Windows.
+
+```sh
+vrun -e ./path/to/file.cs
+```
+
+## Open
+
+`open` forces the platform opener. A directory, including `.`, opens in the file manager. An `http://` or `https://` URL opens in the browser.
+
+```sh
+vrun .
+vrun open ./notes.pdf
+```
+
+## Start and detach
+
+`start` launches the command in the background. `--detach` does the same.
+
+```sh
+vrun start ghostty
+vrun --detach ./server
+```
+
+## Shebang
+
+A script with a shebang runs its interpreter, including on Windows. `vrun` reads the `#!` line and executes that interpreter.
+
+## Extension executors
+
+A mapped extension runs the executor from config. Extra arguments are appended. See [Config](/guides/config/).
+
+## .vrun scripts
+
+A `*.vrun` file is one command graph per line, not a shell. `#` starts a comment. A leading `#!` line is skipped.
+
+`|`, `&&`, `||`, and `;` join commands on a line. A failing line stops the file unless `||` handled it.
+
+```sh
+dotnet build && dotnet test
+cargo test | head
+missing-tool || echo skipped
+```
