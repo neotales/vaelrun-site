@@ -5,12 +5,13 @@ description: Assignments, dotenv files, edit, open, start, shebangs, and .vrun s
 
 Tokens before the command are environment assignments or dotenv paths. An assignment looks like `NAME=value`. A path is a dotenv file when it exists and the file name is `.env` or ends in `.env`.
 
-They are merged in order: the parent environment, then each dotenv file, then `-u`, then inline assignments. Later values override. That ordered document is what a secrets injector sees. After it returns, `vrun` expands `$NAME` and `${NAME}` in order, so `VAR=${HOME}` sees `HOME` when `HOME` was set earlier.
+They are merged in order: the parent environment, then each dotenv file, then `-u`, then inline assignments. Later values override. That ordered document is what a secrets injector sees.
 
-From a shell, single quotes are how you pass that through. The shell expands a bare `$` and a double-quoted one before `vrun` starts.
+A dotenv file is not interpolated. Single quotes in the file stay single quotes. `vrun` expands `$NAME` and `${NAME}` only for an assignment on its own command line. From a shell, single quotes are how you pass that through. The shell expands a bare `$` and a double-quoted one before `vrun` starts.
 
 ```sh
-vrun FOO='${HOME}' ./app
+vrun MY_VAR='$HOME' ./app
+vrun 'MY_VAR=$HOME' ./app
 ```
 
 ```sh
