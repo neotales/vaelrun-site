@@ -54,6 +54,8 @@ A script with a shebang runs its interpreter, including on Windows. `vrun` reads
 
 A mapped extension runs the executor from config. Extra arguments are appended. See [Config](/guides/config/).
 
+Without a config override, `vrun` already knows `.sh`, `.ps1`, `.ts`, `.js`, `.go`, `.cs`, `.csproj`, `.py`, `.rb`, `.nu`, `.exs`, `.lua`, `.php`, `.tcl`, `.fish`, `.groovy`, `.awk`, `.dart`, `.jl`, `.pl`, `.rkt`, `.zsh`, `.bat`, `.cmd`, and `.r`. `.py` uses `uv` only when `python` is not found.
+
 ## .vrun scripts
 
 A `*.vrun` file is one command graph per line, not a shell. `#` starts a comment. A leading `#!` line is skipped.
