@@ -115,6 +115,58 @@ vrun ./scripts/pick.vrun
 
 `if` and `else` are native `.vrun` script syntax. See [Scripts](/guides/scripts/).
 
+## Branch on the host operating system
+
+`vrun` sets `VAELRUN_OS` for every `.vrun` file and inline script alias when you have not set it yourself, so one script can branch on the platform:
+
+```sh
+# ./scripts/os.vrun
+if "$VAELRUN_OS" == "windows" {
+    echo windows
+} else if "$VAELRUN_OS" == "macos" {
+    echo macos
+} else {
+    echo linux
+}
+```
+
+```sh
+vrun ./scripts/os.vrun
+```
+
+The value is `windows`, `macos`, or `linux`. A `VAELRUN_OS` already present in the environment is left alone, so you can force a branch while testing.
+
+## Run a file through `#!/usr/bin/env`
+
+```py
+#!/usr/bin/env python3
+print("hello")
+```
+
+```sh
+vrun ./hello
+```
+
+`/usr/bin/env` is a marker, not a program `vrun` tries to execute. It reads the program name after `env` and launches that. On Windows it never looks for `C:\usr\bin\env`. See [Shebang](/guides/shebang/).
+
+## Run a `.vjs` file with VaelJS
+
+```js
+// ./app.vjs
+print("hello from VaelJS")
+```
+
+```sh
+vrun ./app.vjs
+```
+
+`.vjs` and `.vts` prefer `vjs`, then `vjs-lite`, when that file is on disk. `.ts` and `.tsx` are not VaelJS by default: they stay on `bun`, then `node`. Point a suffix at VaelJS explicitly when you want it:
+
+```ini
+[extensions]
+.ts = vjs $s
+```
+
 ## Point a folder `vrun.ini` alias at a `.vrun` file
 
 ```ini

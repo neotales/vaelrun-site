@@ -1,6 +1,6 @@
 ---
 title: Scripts
-description: Built-in .vrun exec scripts, short-name resolution, and default runtimes for 33 file suffixes.
+description: Built-in .vrun exec scripts, short-name resolution, and default runtimes for 35 file suffixes.
 ---
 
 Write portable multi-step workflows in a `.vrun` file and invoke the file directly with `vrun`:
@@ -49,12 +49,13 @@ When you pass `--sudo` to a `.vrun` script or script alias, `vrun` checks `sudo`
 
 ## Built-in file runners
 
-For 33 other suffixes, `vrun` selects a host runtime through `neotales-run-script` (`0.0.0-alpha.3`) and checks that resolved runtime against [Trust](/guides/trust/) before spawning:
+For 35 other suffixes, `vrun` selects a host runtime through `neotales-run-script` (`0.0.0-alpha.3`), or through its own VaelJS registration, and checks that resolved runtime against [Trust](/guides/trust/) before spawning:
 
 | Category | Suffixes | Host runtime and preference |
 | --- | --- | --- |
 | Shell | `.sh`, `.zsh`, `.fish`, `.bat`, `.cmd` | `.sh` prefers `bash` then `sh`; `.zsh` uses `zsh`; `.fish` uses `fish`; `.bat` and `.cmd` use `cmd.exe` |
 | JavaScript and TypeScript | `.ts`, `.tsx`, `.js`, `.mjs`, `.cjs` | `.ts` and `.tsx` use `bun`; `.js`, `.mjs`, and `.cjs` prefer `bun` then `node` |
+| VaelJS | `.vjs`, `.vts` | Prefers `vjs` then `vjs-lite` when that file is on disk |
 | Python | `.py` | Prefers `python` then `uv` |
 | PowerShell | `.ps1` | Prefers `pwsh` then `powershell` (passes `-NoLogo` and `-File` only, never `-ExecutionPolicy` or `-NoProfile`) |
 | .NET | `.cs`, `.csx`, `.dll`, `.exe`, `.csproj`, `.fsproj`, `.vbproj` | Runs with `dotnet` |
@@ -63,3 +64,5 @@ For 33 other suffixes, `vrun` selects a host runtime through `neotales-run-scrip
 | Scripting and scientific | `.rb`, `.exs`, `.lua`, `.php`, `.tcl`, `.awk`, `.jl`, `.pl`, `.rkt`, `.r` | Runs with `ruby`, `elixir`, `lua`, `php`, `tclsh`, `awk`, `julia`, `perl`, `racket`, and `Rscript` |
 
 An `[extensions]` entry in [Config](/guides/config/) replaces the built-in executor for that suffix. A `#!` [shebang](/guides/shebang/) wins over both.
+
+`.vjs` and `.vts` are VaelJS files: `vrun` runs them with `vjs` when it is on disk, then `vjs-lite`. `.ts` and `.tsx` are not VaelJS unless you map them yourself, for example `.ts = vjs $s` under `[extensions]`.

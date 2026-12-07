@@ -82,6 +82,14 @@ Maps a suffix to an argv template, where `$s` expands to the target file path:
 
 An `[extensions]` entry replaces the built-in executor for that suffix. See [Scripts](/guides/scripts/).
 
+`.vjs` and `.vts` already prefer `vjs` then `vjs-lite`. To run TypeScript through VaelJS as well, map it explicitly:
+
+```ini
+[extensions]
+.ts = vjs $s
+.vjs = vjs $s
+```
+
 ### `[bin]`
 
 Lists one trusted directory per line with no `=`:
