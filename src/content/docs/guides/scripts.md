@@ -1,9 +1,9 @@
 ---
 title: Scripts
-description: Portable .vrun files and the runtimes used for other file suffixes.
+description: Built-in .vrun exec scripts, short-name resolution, and default runtimes for 33 file suffixes.
 ---
 
-Write the commands in a `.vrun` file and run the file:
+Write portable multi-step workflows in a `.vrun` file and invoke the file directly with `vrun`:
 
 ```sh
 # ./scripts/build.vrun
@@ -17,80 +17,49 @@ vrun ./scripts/build.vrun
 
 ## A `.vrun` file is not a shell
 
-`vrun` strips a first-line `#!` and runs the rest with `neotales-exec-script` `0.0.0-alpha.3`.
+`vrun` strips a leading `#!` line if present and passes the remaining source directly to `neotales-exec-script` (`0.0.0-alpha.3`). Because `vrun` executes the script in-process rather than spawning the `#!` interpreter, `#!/usr/bin/env vrun` works on Unix without infinite recursion.
 
-Templates are off. `{{ }}` is not expanded. `if` / `elseif` / `else` is script syntax, not a Go template.
+Template interpolation is disabled inside `.vrun` scripts, so `{{ }}` stays literal and `if` / `elseif` / `else` blocks are native script syntax.
 
-The runner handles:
+The runner supports:
 
-- pipelines (`|`)
-- short-circuit `&&` and `||`
-- parenthesized groups `( ... )`
-- `if`, `elseif` (`elif`, `else if`), and `else` with `{ }` blocks
-- conditions: `true`, `false`, `-e`, `-f`, `-d`, `-z`, `-n`, comparisons, `!`, `&&`, `||`
-- `$( ... )` command substitution
-- redirections `>`, `>>`, `2>`, `2>>`, `<`, and `<(command)`
-- assignments, `export`, `unset`, `dotenv`, `cd`, `pwd`, `pushd`, `popd`, `exit`
-- fallback `echo`, `cat`, `print`, `printf`, and `which` when those names are not on `PATH`
+- Pipelines (`|`) and short-circuit `&&` / `||`
+- Parenthesized groups (`( ... )`)
+- `if`, `elseif` (`elif`, `else if`), and `else` blocks using `{ }`
+- Conditions: `true`, `false`, `-e`, `-f`, `-d`, `-z`, `-n`, comparisons, `!`, `&&`, and `||`
+- Command substitution (`$( ... )`)
+- Redirections (`>`, `>>`, `2>`, `2>>`, `<`, and `<(command)`)
+- Builtins: `export`, `unset`, `dotenv`, `cd`, `pwd`, `pushd`, `popd`, and `exit`
+- Fallbacks for `echo`, `cat`, `print`, `printf`, and `which` when those binaries are absent from `PATH`
 
-`fail_fast` is on: the first top-level statement that returns non-zero stops the file. `&&` and `||` still short-circuit inside a statement.
+Execution stops at the first top-level statement that returns a non-zero exit code, while `&&` and `||` continue to short-circuit within a single statement.
 
-## Examples
+## Short names, aliases, and `--detach`
 
-A pipeline:
+- When a path such as `./dir/cmd`, `dir/cmd`, or `/abs/cmd` is neither an existing file nor directory, `vrun` executes `<path>.vrun` if that file exists.
+- After an `[alias]` miss, an unqualified name `cmd` falls back to `<cwd>/cmd.vrun` before searching `[bin]` and `PATH`.
+- Folder aliases in `vrun.ini` can point at a `.vrun` file (forwarding extra alias tokens and CLI arguments) or embed inline script syntax. See [Config](/guides/config/) and [Examples](/guides/examples/).
+- `.vrun` files support `--detach` and `start` (re-executing `vrun` in the background with `VAELRUN_DETACHED=1`). Inline script aliases run synchronously in-process and do not detach.
 
-```sh
-printf '%s\n' alpha beta | sort
-```
+## Environment, `PATH`, and `--sudo`
 
-An `&&` / `||` chain:
+`.vrun` scripts and inline script aliases receive the merged child environment and working directory (`-C`). Commands invoked inside a `.vrun` script or script alias are resolved by `neotales-exec-script` on `PATH` and are exempt from `vrun` `[trust]` checks.
 
-```sh
-dotnet build && dotnet test || echo "build or test failed"
-```
+When you pass `--sudo` to a `.vrun` script or script alias, `vrun` checks `sudo` against [Trust](/guides/trust/) once before execution starts (refusing a `PATH`-only `sudo` with exit `126`) rather than prefixing `sudo` onto each pipeline stage.
 
-An `if` / `else` block:
+## Built-in file runners
 
-```sh
-if -f ./app.csproj {
-    dotnet build
-} else {
-    echo "run from the project folder"
-}
-```
+For 33 other suffixes, `vrun` selects a host runtime through `neotales-run-script` (`0.0.0-alpha.3`) and checks that resolved runtime against [Trust](/guides/trust/) before spawning:
 
-More are on [Examples](/guides/examples/).
+| Category | Suffixes | Host runtime and preference |
+| --- | --- | --- |
+| Shell | `.sh`, `.zsh`, `.fish`, `.bat`, `.cmd` | `.sh` prefers `bash` then `sh`; `.zsh` uses `zsh`; `.fish` uses `fish`; `.bat` and `.cmd` use `cmd.exe` |
+| JavaScript and TypeScript | `.ts`, `.tsx`, `.js`, `.mjs`, `.cjs` | `.ts` and `.tsx` use `bun`; `.js`, `.mjs`, and `.cjs` prefer `bun` then `node` |
+| Python | `.py` | Prefers `python` then `uv` |
+| PowerShell | `.ps1` | Prefers `pwsh` then `powershell` (passes `-NoLogo` and `-File` only, never `-ExecutionPolicy` or `-NoProfile`) |
+| .NET | `.cs`, `.csx`, `.dll`, `.exe`, `.csproj`, `.fsproj`, `.vbproj` | Runs with `dotnet` |
+| Nushell | `.nu` | Runs with `nu` (Nushell) |
+| Systems and JVM | `.go`, `.dart`, `.groovy` | Runs with `go`, `dart`, and `groovy` |
+| Scripting and scientific | `.rb`, `.exs`, `.lua`, `.php`, `.tcl`, `.awk`, `.jl`, `.pl`, `.rkt`, `.r` | Runs with `ruby`, `elixir`, `lua`, `php`, `tclsh`, `awk`, `julia`, `perl`, `racket`, and `Rscript` |
 
-## Short names and aliases
-
-`vrun ./dir/cmd` runs `./dir/cmd.vrun` when `./dir/cmd` is not already a file. The same applies to `dir/cmd` and to an absolute path. After an alias miss, an unqualified `cmd` also falls back to `<cwd>/cmd.vrun` before `PATH`.
-
-A folder alias can point at a `.vrun` file or hold the same script syntax:
-
-```ini
-[alias]
-ship = ./path/to/cmd.vrun
-pick = if -n "hi" {
-        ./bin/yes
-    } else {
-        ./bin/no
-    }
-```
-
-A `.vrun` alias runs the file itself with the script runner. Extra alias tokens and extra CLI arguments become script arguments.
-
-## Environment and resolution
-
-The script receives the prepared vaelrun environment and the working directory. Commands inside the file, and inside an alias written as script source, are resolved by `neotales-exec-script`, including `PATH`. `vrun` trust does not re-check those names.
-
-`--sudo` on a `.vrun` file is checked once up front, before the script starts. A PATH-only `sudo` is still exit `126` and the script does not start. `sudo` is not prefixed onto each pipeline stage.
-
-## Other file suffixes
-
-Host runtimes for other suffixes come from `neotales-run-script` `0.0.0-alpha.3`, which builds a `neotales-exec` command. `vrun` still trust-checks that runtime before it runs.
-
-Built-in suffixes include `.sh`, `.ps1`, `.js`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.py`, `.go`, `.cs`, `.csx`, `.dll`, `.exe`, `.csproj`, `.fsproj`, `.vbproj`, `.rb`, `.nu`, `.exs`, `.lua`, `.php`, `.tcl`, `.fish`, `.groovy`, `.awk`, `.dart`, `.jl`, `.pl`, `.rkt`, `.zsh`, `.bat`, `.cmd`, and `.r`.
-
-`.ps1` uses PowerShell with `-NoLogo` only. `vrun` does not add `-ExecutionPolicy` or `-NoProfile`. `pwsh` is preferred when it can be found. `nushell` runs `nu`.
-
-An `[extensions]` entry replaces the built-in executor for that suffix. A [shebang](/guides/shebang/) still wins over both.
+An `[extensions]` entry in [Config](/guides/config/) replaces the built-in executor for that suffix. A `#!` [shebang](/guides/shebang/) wins over both.

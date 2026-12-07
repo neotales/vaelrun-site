@@ -1,13 +1,18 @@
 ---
 const darkThemes = [
-  { id: "ink", label: "Ink (Dark)", swatch: "#9fe0a0" },
-  { id: "slate", label: "Slate (Dark)", swatch: "#e8a878" },
-  { id: "brick", label: "Brick (Dark)", swatch: "#e07a6a" },
+  { id: "obsidian-forge", label: "Obsidian Forge (Dark)", swatch: "#F59E0B" },
+  { id: "midnight-cobalt", label: "Midnight Cobalt (Dark)", swatch: "#60A5FA" },
+  { id: "emerald-terminal", label: "Verdant Terminal (Dark)", swatch: "#4ADE80" },
+  { id: "amethyst-nocturne", label: "Amethyst Nocturne (Dark)", swatch: "#C4B5FD" },
 ] as const;
 
 const lightThemes = [
-  { id: "paper", label: "Paper (Light)", swatch: "#287040" },
-  { id: "dawn", label: "Dawn (Light)", swatch: "#1f4f9c" },
+  { id: "alabaster-press", label: "Alabaster Press (Light)", swatch: "#B45309" },
+  { id: "nordic-slate", label: "Nordic Slate (Light)", swatch: "#1D4ED8" },
+] as const;
+
+const seasonalThemes = [
+  { id: "christmas", label: "Christmas", swatch: "#DC2626" },
 ] as const;
 ---
 
@@ -64,6 +69,11 @@ const lightThemes = [
           <option value={theme.id} data-swatch={theme.swatch}>{theme.label}</option>
         ))}
       </optgroup>
+      <optgroup label="Seasonal">
+        {seasonalThemes.map((theme) => (
+          <option value={theme.id} data-swatch={theme.swatch}>{theme.label}</option>
+        ))}
+      </optgroup>
     </select>
     <svg class="vrun-theme-caret" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
       <path
@@ -78,30 +88,85 @@ const lightThemes = [
   is:inline
   set:html={`(() => {
     try {
-      const valid = ['ink', 'paper', 'slate', 'dawn', 'brick'];
-      const saved = localStorage.getItem('vaelrun-theme-v1');
-      const theme = saved && valid.indexOf(saved) !== -1 ? saved : 'ink';
+      var valid = {
+        'obsidian-forge': true,
+        'alabaster-press': true,
+        'midnight-cobalt': true,
+        'nordic-slate': true,
+        'emerald-terminal': true,
+        'amethyst-nocturne': true,
+        'christmas': true
+      };
+      var legacy = {
+        ink: 'emerald-terminal',
+        paper: 'alabaster-press',
+        slate: 'midnight-cobalt',
+        dawn: 'nordic-slate',
+        brick: 'obsidian-forge'
+      };
+      var current = document.documentElement.dataset.vaelrunTheme;
+      if (!current || !valid[current]) {
+        var saved = localStorage.getItem('vaelrun-theme-v2');
+        if (!saved || !valid[saved]) {
+          var old = localStorage.getItem('vaelrun-theme-v1');
+          if (old && legacy[old]) saved = legacy[old];
+        }
+        current = saved && valid[saved] ? saved : 'obsidian-forge';
+      }
       document.querySelectorAll('vrun-theme-select select').forEach((select) => {
-        select.value = theme;
+        select.value = current;
+        var opt = select.selectedOptions && select.selectedOptions[0];
+        var swatch = opt && opt.getAttribute('data-swatch');
+        var label = select.closest('label');
+        var dot = label && label.querySelector('.vrun-theme-swatch');
+        if (dot && swatch) dot.style.backgroundColor = swatch;
       });
     } catch (_) {}
   })();`}
 ></script>
 
 <script>
-  type VrunTheme = "ink" | "paper" | "slate" | "dawn" | "brick";
+  type VrunTheme =
+    | "obsidian-forge"
+    | "alabaster-press"
+    | "midnight-cobalt"
+    | "nordic-slate"
+    | "emerald-terminal"
+    | "amethyst-nocturne"
+    | "christmas";
 
-  const VALID: readonly VrunTheme[] = ["ink", "paper", "slate", "dawn", "brick"];
-  const LIGHT_THEMES: ReadonlySet<VrunTheme> = new Set(["paper", "dawn"]);
-  const STORAGE_KEY = "vaelrun-theme-v1";
-  const LAST_DARK_KEY = "vaelrun-last-dark-v1";
+  const VALID: readonly VrunTheme[] = [
+    "obsidian-forge",
+    "alabaster-press",
+    "midnight-cobalt",
+    "nordic-slate",
+    "emerald-terminal",
+    "amethyst-nocturne",
+    "christmas",
+  ];
+  const LEGACY_MAP: Readonly<Record<string, VrunTheme>> = {
+    ink: "emerald-terminal",
+    paper: "alabaster-press",
+    slate: "midnight-cobalt",
+    dawn: "nordic-slate",
+    brick: "obsidian-forge",
+  };
+  const LIGHT_THEMES: ReadonlySet<VrunTheme> = new Set(["alabaster-press", "nordic-slate"]);
+  const STORAGE_KEY = "vaelrun-theme-v2";
+  const LEGACY_STORAGE_KEY = "vaelrun-theme-v1";
+  const LAST_DARK_KEY = "vaelrun-last-dark-v2";
   const THEME_EVENT = "vrun-theme-change";
 
   function parseTheme(value: unknown): VrunTheme {
-    if (typeof value === "string" && (VALID as readonly string[]).includes(value)) {
-      return value as VrunTheme;
+    if (typeof value === "string") {
+      if ((VALID as readonly string[]).includes(value)) {
+        return value as VrunTheme;
+      }
+      if (value in LEGACY_MAP) {
+        return LEGACY_MAP[value];
+      }
     }
-    return "ink";
+    return "obsidian-forge";
   }
 
   function resolveSavedTheme(): VrunTheme {
@@ -110,41 +175,73 @@ const lightThemes = [
       if (saved && (VALID as readonly string[]).includes(saved)) {
         return saved as VrunTheme;
       }
+      const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacy && legacy in LEGACY_MAP) {
+        const migrated = LEGACY_MAP[legacy];
+        localStorage.setItem(STORAGE_KEY, migrated);
+        return migrated;
+      }
     } catch {
-      // Storage can be unavailable; fall through to the default.
+      // Storage may be unavailable; fall back to default.
     }
-    return "ink";
+    return "obsidian-forge";
   }
 
   function lastDarkTheme(): VrunTheme {
     try {
       const saved = localStorage.getItem(LAST_DARK_KEY);
-      if (saved && (VALID as readonly string[]).includes(saved) && !LIGHT_THEMES.has(parseTheme(saved))) {
-        return parseTheme(saved);
+      if (saved && (VALID as readonly string[]).includes(saved)) {
+        const parsed = parseTheme(saved);
+        if (!LIGHT_THEMES.has(parsed)) {
+          return parsed;
+        }
       }
     } catch {
       // Ignore storage errors.
     }
-    return "ink";
+    return "obsidian-forge";
   }
 
   function pairToggleTarget(current: VrunTheme): VrunTheme {
-    if (current === "paper") return lastDarkTheme();
-    if (current === "dawn") return "slate";
-    if (current === "slate") return "dawn";
-    if (current === "ink") return "paper";
-    // brick has no light partner of its own; it toggles to paper.
-    return "paper";
+    if (current === "midnight-cobalt") return "nordic-slate";
+    if (current === "nordic-slate") return "midnight-cobalt";
+    if (current === "alabaster-press") {
+      const recentDark = lastDarkTheme();
+      return recentDark === "midnight-cobalt" ? "obsidian-forge" : recentDark;
+    }
+    // obsidian-forge, emerald-terminal, amethyst-nocturne, and christmas toggle to alabaster-press.
+    return "alabaster-press";
+  }
+
+  function syncSelectElements(theme: VrunTheme): void {
+    document.querySelectorAll<HTMLSelectElement>("vrun-theme-select select").forEach((select) => {
+      if (select.value !== theme) {
+        select.value = theme;
+      }
+      const option = select.selectedOptions[0];
+      const swatch = option?.dataset.swatch;
+      if (swatch) {
+        const label = select.closest("label");
+        const dot = label?.querySelector<HTMLElement>(".vrun-theme-swatch");
+        if (dot) {
+          dot.style.backgroundColor = swatch;
+        }
+      }
+    });
   }
 
   function applyTheme(theme: VrunTheme, persist: boolean): void {
     const mode = LIGHT_THEMES.has(theme) ? "light" : "dark";
-    document.documentElement.dataset.vaelrunTheme = theme;
-    document.documentElement.dataset.theme = mode;
+    const root = document.documentElement;
+    root.dataset.vaelrunTheme = theme;
+    root.dataset.theme = mode;
+    root.style.colorScheme = mode;
     try {
       if (persist) {
         localStorage.setItem(STORAGE_KEY, theme);
-        if (mode === "dark") localStorage.setItem(LAST_DARK_KEY, theme);
+        if (mode === "dark") {
+          localStorage.setItem(LAST_DARK_KEY, theme);
+        }
       }
       if (localStorage.getItem("starlight-theme") !== mode) {
         localStorage.setItem("starlight-theme", mode);
@@ -152,16 +249,7 @@ const lightThemes = [
     } catch {
       // Ignore storage errors.
     }
-    document.querySelectorAll<HTMLSelectElement>("vrun-theme-select select").forEach((select) => {
-      select.value = theme;
-      const option = select.selectedOptions[0];
-      const swatch = option?.dataset.swatch;
-      if (swatch) {
-        const label = select.closest("label");
-        const dot = label?.querySelector<HTMLElement>(".vrun-theme-swatch");
-        if (dot) dot.style.background = swatch;
-      }
-    });
+    syncSelectElements(theme);
     window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: { theme, mode } }));
   }
 
@@ -202,9 +290,7 @@ const lightThemes = [
 
     private onThemeEvent = (): void => {
       const current = parseTheme(document.documentElement.dataset.vaelrunTheme);
-      if (this.selectEl && this.selectEl.value !== current) {
-        this.selectEl.value = current;
-      }
+      syncSelectElements(current);
     };
   }
 
@@ -228,20 +314,16 @@ const lightThemes = [
     height: 2rem;
     padding: 0;
     border-radius: 0.45rem;
-    border: 1px solid var(--sl-color-gray-5);
-    background: var(--sl-color-gray-6);
+    border: 1px solid var(--vrun-border);
+    background: var(--vrun-canvas);
     color: var(--sl-color-text);
     cursor: pointer;
-    transition: border-color 140ms ease, transform 140ms ease;
+    transition: border-color 140ms ease, background-color 140ms ease;
   }
 
   .vrun-mode-toggle:hover {
     border-color: var(--sl-color-accent-high);
-    transform: translateY(-1px);
-  }
-
-  :global(:root[data-theme="light"]) .vrun-mode-toggle {
-    background: var(--sl-color-gray-6);
+    background: var(--vrun-surface-2);
   }
 
   .vrun-icon-sun {
@@ -267,16 +349,17 @@ const lightThemes = [
     gap: 0.45rem;
     padding: 0.28rem 0.6rem;
     border-radius: 0.45rem;
-    border: 1px solid var(--sl-color-gray-5);
-    background: var(--sl-color-gray-6);
+    border: 1px solid var(--vrun-border);
+    background: var(--vrun-canvas);
     color: var(--sl-color-text);
     cursor: pointer;
-    transition: border-color 140ms ease;
+    transition: border-color 140ms ease, background-color 140ms ease;
   }
 
   .vrun-theme-label:hover,
   .vrun-theme-label:focus-within {
     border-color: var(--sl-color-accent-high);
+    background: var(--vrun-surface-2);
   }
 
   .vrun-theme-label:has(:focus-visible),
@@ -286,11 +369,11 @@ const lightThemes = [
   }
 
   .vrun-theme-swatch {
-    width: 0.62rem;
-    height: 0.62rem;
+    width: 0.65rem;
+    height: 0.65rem;
     border-radius: 999px;
-    background: var(--sl-color-accent-high);
-    box-shadow: 0 0 0 1.5px var(--sl-color-white);
+    background: var(--vrun-swatch);
+    border: 1px solid var(--sl-color-gray-4);
     flex-shrink: 0;
   }
 
@@ -298,19 +381,20 @@ const lightThemes = [
     appearance: none;
     background: transparent;
     border: 0;
-    color: var(--sl-color-text);
+    color: var(--sl-color-white);
+    font-family: var(--__sl-font);
     font-size: 0.82rem;
     font-weight: 600;
     letter-spacing: 0.01em;
-    padding-inline-end: 1.1rem;
+    padding-inline-end: 1.15rem;
     cursor: pointer;
     outline: none;
   }
 
   .vrun-theme-dropdown option,
   .vrun-theme-dropdown optgroup {
-    background: var(--sl-color-gray-6);
-    color: var(--sl-color-text);
+    background: var(--vrun-surface-1);
+    color: var(--sl-color-white);
   }
 
   .vrun-theme-caret {

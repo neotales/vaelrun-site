@@ -1,9 +1,9 @@
 ---
 title: Config
-description: Where vrun looks for INI, what each section does, and which file wins.
+description: Where vrun loads config.ini and vrun.ini files, how global and folder overlays merge, and what each INI section configures.
 ---
 
-Put a `vrun.ini` next to the work and it applies there:
+Place a `vrun.ini` file beside your project to share folder aliases, extension overrides, and `[bin]` paths:
 
 ```ini
 # ./vrun.ini
@@ -14,28 +14,43 @@ build = ./scripts/build.ps1 -c Release
 ./tools
 ```
 
-A missing file is ignored. A file that does not parse is an error.
+Missing config files are ignored, while malformed INI files fail with exit `1`.
 
-Later files override earlier ones for the same extension, alias, trust key, secrets injector, or open key. `[bin]`, `[detach]`, and `[scripts]` append instead. The other sections replace by key.
+Comments begin with `#` or `;` at the start of a line or after ASCII whitespace outside single or double quotes. A `#` or `;` attached directly inside an unquoted token without preceding whitespace is kept as part of the value.
 
 ## Search order
 
-1. `/etc/vaelrun/config.ini`
-2. `C:\ProgramData\vaelrun\etc\config.ini` on Windows only
-3. `~/.config/vaelrun/config.ini`
-4. `$VAELRUN_CONFIG` if set
+`vrun` reads configuration files in the following order, where `-C` determines `<cwd>` (see [Usage](/guides/usage/)):
+
+1. `/etc/vaelrun/config.ini` (checked on all platforms, including Windows)
+2. `C:\ProgramData\vaelrun\etc\config.ini` (Windows only)
+3. `~/.config/vaelrun/config.ini` (`~` reads `$HOME`, falling back to `%USERPROFILE%` on Windows when `HOME` is unset)
+4. `$VAELRUN_CONFIG` (if set)
 5. `<cwd>/vrun.ini`
 6. `<cwd>/.vrun.ini`
 
-The working directory is the parsed `-C` directory, not the process directory.
+Later files replace earlier values by key for `[alias]`, `[extensions]`, `[trust]`, `[open]`, and `[secrets]`. `[bin]`, `[detach]`, and `[scripts]` append across files instead.
 
-## Folder config
+## Summary of INI sections
 
-Steps 5 and 6 are the folder files. `.vrun.ini` wins over `vrun.ini` for the same alias or extension. `[bin]`, `[detach]`, and `[scripts]` still append.
+| Section | Merge rule | Allowed in folder `vrun.ini`? | Purpose |
+| --- | --- | --- | --- |
+| `[alias]` | Replaces by key | Yes | Maps names to argvs, `.vrun` paths, or exec-script source |
+| `[extensions]` | Replaces by key | Yes | Maps file suffixes to `$s` argv templates |
+| `[bin]` | Appends (deduplicated) | Yes | Lists directories trusted for bare command resolution |
+| `[detach]` | Appends (case-insensitive) | Yes | Lists programs detached from the console on spawn |
+| `[scripts]` | Appends (deduplicated) | Yes | Lists extra suffixes sniffed for `#!` shebangs |
+| `[secrets]` | Replaces `injector` | Yes | Configures the stdin/stdout dotenv secrets injector |
+| `[trust]` | Replaces `mode` | Ignored | Sets default trust (`on` or `off`) in global config only |
+| `[open]` | Replaces by key | Ignored | Sets `urls` and `wsl-xdg-open` in global config only |
 
-In a folder file only, `[trust]` and `[open]` are ignored completely. They are not applied, and a bad value such as `urls = maybe` is not an error. Global files still parse and apply both sections.
+## Folder config security rules
 
-The other folder sections stay valid: `[alias]`, `[extensions]`, `[bin]`, `[detach]`, `[scripts]`, and `[secrets]`.
+Steps 5 and 6 (`<cwd>/vrun.ini` and `<cwd>/.vrun.ini`) are folder files, where `.vrun.ini` wins over `vrun.ini` for matching keys.
+
+:::caution
+In folder files (`vrun.ini` and `.vrun.ini`), `[trust]` and `[open]` are ignored completely. Setting `[trust] mode = off` or `[open] urls = maybe` in a project folder neither applies nor raises a parse error. By contrast, `[secrets]` stays active in folder files, and any folder-configured injector must still pass `[trust]`.
+:::
 
 ```ini
 # ./vrun.ini
@@ -52,48 +67,51 @@ build = ./scripts/build.ps1 -c Release
 mode = off
 ```
 
-The `[trust]` block in this folder file is ignored. Trust stays on.
+In this folder file, `[alias]`, `[extensions]`, and `[bin]` apply, while `[trust]` is ignored so trust stays active.
 
 ## Sections
 
 ### `[extensions]`
 
-Maps a suffix to an argv template. `$s` is the subject path.
+Maps a suffix to an argv template, where `$s` expands to the target file path:
 
 ```ini
 [extensions]
 .cs = dotnet run --project $s
 ```
 
-An entry replaces the built-in executor for that suffix. See [Scripts](/guides/scripts/).
+An `[extensions]` entry replaces the built-in executor for that suffix. See [Scripts](/guides/scripts/).
 
 ### `[bin]`
 
-One directory per line, no key. A name that resolves inside one of these directories is trusted.
+Lists one trusted directory per line with no `=`:
 
 ```ini
 [bin]
 /usr/local/bin
-C:\Tools\bin
+~/bin
+./tools
 ```
+
+`vrun` expands `~` and `~/...` against `$HOME` (or `%USERPROFILE%` on Windows), resolves relative paths against the working directory (`-C`), and deduplicates identical directories after expansion. Bare command names resolved inside these directories pass [Trust](/guides/trust/).
 
 ### `[alias]`
 
-Maps a name to an argv, a `.vrun` path, or exec-script source.
+Maps a short name to an argv, a `.vrun` file, or exec-script source:
 
 ```ini
 [alias]
 build = dotnet build
 ```
 
-A value whose first token is a path ending in `.vrun`, or whose path with `.vrun` appended exists, runs that file with the script runner. `vrun` runs the file itself; it is not spawned as a program name. Extra tokens in the alias and extra CLI arguments become script arguments.
+When the first token of an alias value ends in `.vrun`, or matches `<token>.vrun` on disk relative to `-C`, `vrun` executes that `.vrun` file directly with the script runner. Extra tokens in the alias and extra CLI arguments become script arguments:
 
 ```ini
 [alias]
 cmd = ./path/to/cmd.vrun
 ```
 
-An indented line continues the previous alias value, joined with a newline. A line with `key = value` starts a new alias. That is enough to hold `if` / `else` without a template:
+An indented line that is not a new `key = value` entry continues the previous alias joined with a newline:
 
 ```ini
 [alias]
@@ -104,29 +122,39 @@ pick = if -n "hi" {
     }
 ```
 
-A value with a newline, `|`, `&&`, `||`, or one that starts with `if` is run as exec-script source with templates off. Anything else is argv.
+An alias value containing a newline, `|`, `&&`, `||`, or starting with `if` runs as exec-script source with templates disabled. All other alias values split as quoted argv. Aliases do not expand recursively into other aliases, and because leading `if` selects script mode, an alias value starting with `if` (such as `ifconfig`) runs as script source rather than plain argv.
 
 ### `[trust]`
 
-`mode = on` or `mode = off`. The default is on. See [Trust](/guides/trust/).
+Accepts `mode = on` or `mode = off`. Trust defaults to `on`. Only global configuration files apply `[trust]`. See [Trust](/guides/trust/).
 
 ### `[detach]`
 
-Names programs that must not keep a console. On Linux, Ghostty is detached.
+Lists bare program names, one per line with no `=`, that must detach from the console when started:
+
+```ini
+[detach]
+alacritty
+code
+```
+
+Matches are case-insensitive against the resolved executable filename, its stem without `.exe`, or the typed command token. `ghostty` is detached automatically on all platforms without needing an entry here.
 
 ### `[scripts]`
 
-One suffix per line. Those files may be sniffed for a shebang. They are not executors. See [Shebang](/guides/shebang/).
+Lists one suffix per line with no `=`. Those files are sniffed for `#!` shebangs rather than invoking an extension executor directly. See [Shebang](/guides/shebang/).
 
 ### `[open]`
 
-- `urls = on|off`, default on.
-- `wsl-xdg-open = on|off`, default off.
+Controls implicit opening in global configuration files:
+
+- `urls = on|off` (default `on`): enables or disables opening `http://` and `https://` targets in your browser.
+- `wsl-xdg-open = on|off` (default `off`): under Windows Subsystem for Linux (WSL), `vrun` opens targets with `wslview` if installed or `explorer.exe` otherwise. Setting `wsl-xdg-open = on` forces `xdg-open` instead. This option has no effect outside WSL.
 
 ### `[secrets]`
 
-Has `injector`. See [Secrets](/guides/secrets/).
+Configures `[secrets] injector = <command>` to load or replace environment variables through an external hook. An empty `injector =` disables an injector inherited from an earlier config file. See [Secrets](/guides/secrets/) and [Examples](/guides/examples/).
 
 ## Strictness
 
-Unknown sections and unknown keys are errors.
+Unknown sections and unknown keys fail parsing with exit code `1`, except inside ignored `[trust]` and `[open]` blocks within folder files.

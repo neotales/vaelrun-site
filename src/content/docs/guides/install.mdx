@@ -1,0 +1,87 @@
+---
+title: Install
+description: Build vrun from source with Rust 1.100+ or download prebuilt CI workflow artifacts.
+---
+
+import { Aside, Tabs, TabItem } from "@astrojs/starlight/components";
+
+<Aside type="note">
+Vaelrun is pre-release (`0.0.0-alpha.1`). None of the workspace crates are published on crates.io yet, and no GitHub Releases or `v*` tags exist yet.
+</Aside>
+
+## Build from source
+
+`vrun` uses Rust edition 2024 and requires Rust `1.100.0` or newer (`rust-toolchain.toml` pins `1.100.0`). Clone the repository first, then install or compile the `vaelrun` CLI crate.
+
+```sh
+git clone https://github.com/neotales/vaelrun.git
+cd vaelrun
+```
+
+<Tabs>
+  <TabItem label="Linux and macOS">
+
+Install `vrun` directly into Cargo's binary directory (`~/.cargo/bin`), or build a release binary at `target/release/vrun`:
+
+```sh
+cargo install --path vaelrun
+```
+
+To compile without installing to `~/.cargo/bin`:
+
+```sh
+cargo build --release -p vaelrun
+mkdir -p ~/.local/bin && install -m 755 target/release/vrun ~/.local/bin/vrun
+```
+
+Verify that `vrun` resolves on your `PATH`:
+
+```sh
+vrun --version
+```
+
+  </TabItem>
+  <TabItem label="Windows (PowerShell)">
+
+Install `vrun.exe` into `%USERPROFILE%\.cargo\bin`, or build a release binary at `target\release\vrun.exe`:
+
+```powershell
+cargo install --path vaelrun
+```
+
+To compile without installing to Cargo's bin folder:
+
+```powershell
+cargo build --release -p vaelrun
+Copy-Item .\target\release\vrun.exe "$env:LOCALAPPDATA\Microsoft\WindowsApps\vrun.exe"
+```
+
+Verify the binary runs:
+
+```powershell
+vrun --version
+```
+
+  </TabItem>
+</Tabs>
+
+## CI workflow artifacts
+
+The [release workflow](https://github.com/neotales/vaelrun/actions/workflows/release.yml) runs on `workflow_dispatch` or `v*` tags and builds six unsigned platform archives plus `SHA256SUMS.txt` as GitHub Actions workflow artifacts. Downloading workflow artifacts from GitHub Actions requires signing in to a GitHub account.
+
+| Runner | Target triple | Archive |
+| --- | --- | --- |
+| `ubuntu-24.04` | `x86_64-unknown-linux-gnu` | `vrun-<version>-x86_64-unknown-linux-gnu.tar.gz` |
+| `ubuntu-24.04-arm` | `aarch64-unknown-linux-gnu` | `vrun-<version>-aarch64-unknown-linux-gnu.tar.gz` |
+| `macos-15-intel` | `x86_64-apple-darwin` | `vrun-<version>-x86_64-apple-darwin.tar.gz` |
+| `macos-15` | `aarch64-apple-darwin` | `vrun-<version>-aarch64-apple-darwin.tar.gz` |
+| `windows-2025` | `x86_64-pc-windows-msvc` | `vrun-<version>-x86_64-pc-windows-msvc.zip` |
+| `windows-11-arm` | `aarch64-pc-windows-msvc` | `vrun-<version>-aarch64-pc-windows-msvc.zip` |
+
+Linux release binaries target `*-unknown-linux-gnu` and link dynamically against glibc. Workflow builds are unsigned and are not yet attached to GitHub Releases.
+
+## Desktop crate (`vaelrun-ui`)
+
+The repository also contains `vaelrun-ui` (`0.0.0-alpha.1`), an in-repo desktop task window crate under active development. Release artifacts do not include `vaelrun-ui`. Building or testing `vaelrun-ui` pulls Git dependencies from `anomalyco/rune` and on Linux requires `pkg-config`, `libxkbcommon-dev`, `libwayland-dev`, and Zig `0.15.2`.
+
+Next: check command syntax and flags in [Usage](/guides/usage/), or start from concrete workflows in [Examples](/guides/examples/).

@@ -1,29 +1,33 @@
 ---
 title: Secrets
-description: How to plug a secret store into vrun with the injector hook.
+description: How to connect a secret manager or vault wrapper to vrun using the [secrets] injector hook.
 ---
 
-Point `[secrets] injector` at a command:
+Configure `[secrets] injector` in global `config.ini` or folder `vrun.ini` / `.vrun.ini` (see [Config](/guides/config/)):
 
 ```ini
 [secrets]
 injector = /usr/local/bin/vguard inject
 ```
 
-The value is a quote-aware argv. An empty value turns the injector off. A later config file can replace it.
+`injector` accepts a quote-aware argv string. Setting `injector =` with an empty value disables an injector inherited from an earlier config file.
 
-## What the injector sees and returns
+## Stdin and stdout dotenv contract
 
-`vrun` merges the environment in the order under [Usage](/guides/usage/), writes that merge as one dotenv document, and sends it to the injector on stdin.
+1. `vrun` builds the ordered environment document from the parent environment, dotenv files, `-u`, and inline assignments (see [Usage](/guides/usage/)).
+2. `vrun` writes that document to the injector's stdin as dotenv text.
+3. The injector prints the replacement dotenv document on stdout.
+4. `vrun` replaces the entire child environment with the injector's stdout, removing any variable the injector omitted.
+5. `vrun` expands inline command-line assignments after the injector returns against keys already present. Keys added only by the injector are not expanded.
 
-The injector must print a dotenv document back on stdout. `vrun` replaces the environment with that document. Then `vrun` expands remaining command-line assignments. A key that exists only because the injector added it is not expanded.
+Dotenv files and injector stdout are always loaded literally without template expansion. Quote values in injector stdout when they contain spaces, `#`, single or double quotes, or newlines (`KEY="value with spaces"`).
 
-## How it runs
+## Execution and error handling
 
-The injector runs in the working directory, with the parent environment, not the merged child environment. Its stderr is inherited.
+`vrun` runs the injector in the working directory (`-C`) using the parent environment rather than the merged child environment, and inherits stderr so injector diagnostics appear directly.
 
-A non-zero status stops the run and the child does not start. Invalid dotenv on stdout is an error and does not include the line text.
+- A non-zero exit status from the injector aborts the run before the target starts.
+- Non-UTF-8 output or invalid dotenv syntax on stdout fails with exit code `1`, omitting the offending line text from error messages so secrets are not echoed.
+- The injector executable is subject to [Trust](/guides/trust/), so a bare name found only on `PATH` fails with exit `126`.
 
-The injector program is subject to [Trust](/guides/trust/): a bare `PATH` name is refused with `126`.
-
-A complete injector example is on [Examples](/guides/examples/).
+See [Examples](/guides/examples/) for a working injector script.

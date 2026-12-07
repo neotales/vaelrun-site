@@ -1,0 +1,43 @@
+---
+import DefaultSiteTitle from "@astrojs/starlight/components/SiteTitle.astro";
+---
+
+<span class="vrun-site-title-wrap">
+  <DefaultSiteTitle />
+  <svg
+    viewBox="0 0 100 18"
+    fill="none"
+    class="xmas-only-block vrun-title-snowcap"
+    xmlns="http://www.w3.org/2000/svg"
+    aria-hidden="true"
+  >
+    <path
+      d="M1 7.2 C3 2.5, 11 1.2, 20 2.2 C29 3.2, 37 0.5, 48 1.5 C58 2.4, 68 0.6, 78 1.8 C88 3, 95 2, 99 6.8 C94 6, 89 8.2, 84 6.5 L81.8 14 L79.5 6.8 C73 8, 66 5.2, 58 6.8 C51 8.2, 43 5.4, 35 7 L32.6 15.5 L30.2 7 C22 8.2, 13 5.6, 6 7.4 C3.6 8, 2 7.8, 1 7.2 Z"
+      fill="#CBD5E1"
+    />
+    <path
+      d="M2 5.8 C4 2, 11.5 1, 20 2 C29 2.8, 37 0.4, 48 1.3 C58 2, 68 0.5, 78 1.6 C87.5 2.6, 94.5 1.8, 98 5.5 C93 4.8, 88 6.6, 83 5.2 C75 6.4, 67 4.2, 58 5.6 C51 6.8, 43 4.4, 35 5.6 C27 6.8, 18 4.4, 9 5.8 C6 6.2, 3.6 6.2, 2 5.8 Z"
+      fill="#F8FAFC"
+    />
+    <polygon points="30.6,6.8 34.6,6.8 32.6,15" fill="#F8FAFC" />
+    <polygon points="79.9,6.6 83.7,6.6 81.8,13.6" fill="#F8FAFC" />
+  </svg>
+</span>
+
+<style>
+  .vrun-site-title-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .vrun-title-snowcap {
+    position: absolute;
+    left: -1px;
+    top: -2px;
+    width: calc(100% + 2px);
+    height: 14px;
+    pointer-events: none;
+    overflow: visible;
+  }
+</style>

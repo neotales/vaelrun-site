@@ -3,7 +3,7 @@ title: Examples
 description: Copy-paste recipes for variables, dotenv files, scripts, aliases, tools, and secrets.
 ---
 
-Each block is complete. Change the paths to match your machine. The commands work the same on Linux, macOS, and Windows.
+Each example is complete. The `vrun` commands work the same on Linux, macOS, and Windows; adjust file paths or helper shell snippets for your operating system.
 
 ## Set one variable and run a program
 
@@ -11,7 +11,7 @@ Each block is complete. Change the paths to match your machine. The commands wor
 vrun MY_VAR=test ./app
 ```
 
-`MY_VAR` is in the environment of `./app` for that run only. Your shell is unchanged.
+`MY_VAR` is present in `./app` for that invocation only, and your shell environment stays untouched. See [Usage](/guides/usage/).
 
 ## Load `.env`, then override one value
 
@@ -19,27 +19,26 @@ vrun MY_VAR=test ./app
 vrun ./.env MY_VAR=override ./app
 ```
 
-The file loads first. The inline assignment wins. `--env-file <path>` loads a dotenv file even when its name is not `.env`:
+The dotenv file loads first, and the inline assignment overrides `MY_VAR`. Use `--env-file <path>` when the filename does not end in `.env`:
 
 ```sh
 vrun --env-file ./config/staging.env ./app
 ```
 
-Merge order is parent environment, dotenv files, `-u`, then inline assignments.
+The merge order is parent environment, dotenv files, `-u`, then inline assignments.
 
-## Pass a variable through without the shell expanding it
+## Pass a variable through without shell expansion
+
+In POSIX shells or PowerShell, single quotes keep `$HOME` literal so `vrun` expands it instead:
 
 ```sh
 vrun MY_VAR='$HOME' ./app
-```
-
-The single quotes stop your shell. `vrun` expands `$HOME` from its own environment and passes the value to `./app`. This form works too:
-
-```sh
 vrun 'MY_VAR=$HOME' ./app
 ```
 
-Dotenv files are not expanded, including single quotes. Only command-line assignments expand, and only after the secrets injector returns.
+In Windows `cmd.exe`, leave the assignment unquoted (`vrun MY_VAR=$USERPROFILE ./app.exe`) or use a `.env` file, because `cmd.exe` preserves single quotes literally.
+
+Dotenv files are always loaded literally without expansion. Only command-line assignments expand, and only after the secrets injector returns.
 
 ## Open the current folder, a PDF, and a URL
 
@@ -49,7 +48,7 @@ vrun ./manual.pdf
 vrun https://vaelrun.dev
 ```
 
-A directory opens in the file manager. A URL opens in the browser when `[open] urls` is on. A document such as a PDF opens with the platform opener.
+A directory opens in the file manager, a document opens with the platform opener, and a URL opens in your browser when `[open] urls` is `on` in global [Config](/guides/config/).
 
 ## Edit a file with `-e`
 
@@ -57,7 +56,7 @@ A directory opens in the file manager. A URL opens in the browser when `[open] u
 vrun -e ./vrun.ini
 ```
 
-`-e` (also `--edit`) uses `$VISUAL`, then `$EDITOR`, then `vi` on Unix or `notepad` on Windows.
+`-e` (`--edit`) opens the file in `$VISUAL`, then `$EDITOR`, then `vi` on Unix or `notepad` on Windows.
 
 ## Run a script in the background with `--detach`
 
@@ -65,17 +64,17 @@ vrun -e ./vrun.ini
 vrun --detach ./server
 ```
 
-`--detach` does not wait. `start` does the same thing. A detach that spawns exits `0`.
+`--detach` starts the process in the background and returns `0` without waiting. The `start` subcommand enables `--detach` automatically.
 
-## Run `./dir/cmd` when the file is `./dir/cmd.vrun`
+## Omit `.vrun` on script paths
 
 ```sh
 vrun ./dir/cmd
 ```
 
-When `./dir/cmd` is not already a file, `vrun` runs `./dir/cmd.vrun`. The same applies to `dir/cmd` and to an absolute path.
+When `./dir/cmd` is not an existing file or directory, `vrun` runs `./dir/cmd.vrun` directly. See [Scripts](/guides/scripts/) for full short-name and alias rules.
 
-## A `.vrun` file with a pipe
+## Run a `.vrun` file with a pipeline
 
 ```sh
 # ./scripts/sort-list.vrun
@@ -86,7 +85,7 @@ printf '%s\n' beta alpha | sort
 vrun ./scripts/sort-list.vrun
 ```
 
-## A `.vrun` file with `&&` and `||`
+## Chain commands with `&&` and `||`
 
 ```sh
 # ./scripts/test.vrun
@@ -97,9 +96,9 @@ dotnet build && dotnet test || echo "build or test failed"
 vrun ./scripts/test.vrun
 ```
 
-`&&` and `||` short-circuit inside the statement. The file stops on the first top-level line that fails.
+`&&` and `||` short-circuit within the statement, and execution stops on the first top-level statement that fails.
 
-## A `.vrun` file with `if` / `else` and no `{{`
+## Conditionals with `if` / `else` in a `.vrun` file
 
 ```sh
 # ./scripts/pick.vrun
@@ -114,9 +113,9 @@ if -f ./app.csproj {
 vrun ./scripts/pick.vrun
 ```
 
-`if` / `else` is script syntax, not a template. Templates are off, so `{{ }}` is not expanded.
+`if` and `else` are native `.vrun` script syntax. See [Scripts](/guides/scripts/).
 
-## A folder `vrun.ini` alias that points at `./scripts/ship.vrun`
+## Point a folder `vrun.ini` alias at a `.vrun` file
 
 ```ini
 # ./vrun.ini
@@ -128,9 +127,9 @@ ship = ./scripts/ship.vrun
 vrun ship
 ```
 
-`vrun` runs the file itself with the script runner. Extra alias tokens and extra CLI arguments become script arguments. If both files exist, `.vrun.ini` wins over `vrun.ini` for the same alias or extension.
+`vrun` executes `./scripts/ship.vrun` directly with the script runner, forwarding any extra alias tokens and CLI arguments to the script. If both files exist, `.vrun.ini` overrides `vrun.ini` for matching alias keys. See [Config](/guides/config/).
 
-## A folder alias whose value is an indented `if` / `else`
+## Write a multiline `if` / `else` alias in `vrun.ini`
 
 ```ini
 # ./vrun.ini
@@ -146,9 +145,9 @@ pick = if -n "hi" {
 vrun pick
 ```
 
-An indented line continues the previous alias value, joined with a newline. A line with `key = value` starts a new alias. That is enough to hold `if` / `else` without a template.
+Indented lines continue the previous alias value joined by newlines, while any unindented `key = value` line starts a new alias.
 
-## A `[bin]` directory so a tool name is allowed
+## Whitelist a project `[bin]` directory
 
 ```ini
 # ./vrun.ini
@@ -156,15 +155,15 @@ An indented line continues the previous alias value, joined with a newline. A li
 ./tools
 ```
 
-With `./tools` listed, a program inside that directory can be launched by name:
+With `./tools` listed under `[bin]`, `vrun` trusts bare names resolved inside that folder:
 
 ```sh
 vrun mytool
 ```
 
-If you skip the `[bin]` entry, a bare name found only on `PATH` is refused with exit `126`. The same rule applies to the secrets injector and to shebang interpreters.
+Without `[bin]` (or `--no-trust`), a bare command found only on `PATH` fails with exit `126`. The same rule applies to secrets injectors and [shebang](/guides/shebang/) interpreters. See [Trust](/guides/trust/).
 
-## A secrets injector that reads dotenv on stdin and prints dotenv on stdout
+## Wire a secrets injector in config
 
 ```ini
 # ~/.config/vaelrun/config.ini
@@ -174,11 +173,11 @@ injector = ./scripts/inject
 
 ```sh
 #!/bin/sh
-# stdin is a dotenv document from vrun. stdout is the dotenv the program gets.
+# stdin carries the merged dotenv document from vrun.
+# stdout replaces the child environment.
 cat
-printf 'API_TOKEN=%s\n' "$(cat /run/secrets/api_token)"
+token="$(tr -d '\r\n' < /run/secrets/api_token)"
+printf 'API_TOKEN="%s"\n' "$token"
 ```
 
-`vrun` writes the merged environment to the injector on stdin. The injector prints a dotenv document back on stdout, and vrun replaces the environment with it. A non-zero status stops the run before the program starts.
-
-If you skip the injector, a secret left in a dotenv file is sent to the program as-is. The injector is where you keep secrets out of files and out of the environment your shell already has.
+`vrun` sends the merged environment on stdin and replaces the child environment with the dotenv document returned on stdout. Quote values that contain spaces, `#`, quotes, or newlines so stdout stays valid dotenv, and check [Secrets](/guides/secrets/) for full error and trust rules.

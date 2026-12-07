@@ -1,0 +1,19 @@
+---
+import DefaultHeader from "@astrojs/starlight/components/Header.astro";
+import XmasLights from "./XmasLights.astro";
+---
+
+<DefaultHeader />
+<div class="xmas-only-block vrun-header-lights" aria-hidden="true">
+  <XmasLights compact />
+</div>
+
+<style>
+  .vrun-header-lights {
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    z-index: 30;
+    pointer-events: none;
+  }
+</style>

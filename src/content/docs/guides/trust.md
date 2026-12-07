@@ -1,34 +1,70 @@
 ---
 title: Trust
-description: Which programs vrun may start, and how to turn trust off.
+description: How vrun restricts PATH-only launches, built-in tool hints, exemptions, and trust overrides.
 ---
 
-Trust checks the program `vrun` starts for you. A bare name that is only found on `PATH` is refused:
+Trust controls which executables `vrun` is willing to launch directly. By default, bare command names found only on `PATH` are refused with exit code `126`:
 
 ```sh
-vrun ls          # exit 126
-vrun ./ls        # a relative path with a separator: allowed
+vrun ls          # refused with exit 126 when trust is on
+vrun ./ls        # allowed because the relative path contains a separator
 ```
 
-Trust is on unless config or `--no-trust` turns it off.
+## When a program is allowed
 
-A program `vrun` launches itself may run only if one of these is true:
+With trust enabled (the default), `vrun` allows an executable only when one of the following holds:
 
-- The argv is an absolute path.
-- The argv is a relative path that contains a separator.
-- The name resolves inside a `[bin]` directory.
-- The name is a registered absolute tool hint that exists.
+- The command token is an absolute path.
+- The command token is a relative path containing a directory separator (`/` or `\`).
+- The bare name resolves inside a configured `[bin]` directory.
+- The bare name matches a built-in tool hint whose executable exists on disk.
 
-A bare `PATH` hit is refused with exit `126`. Exit `127` when nothing resolves.
+A bare name found only on `PATH` fails with exit code `126`. If no executable resolves anywhere, `vrun` exits with code `127`.
 
-## Scope
+## Built-in tool hints
 
-Trust applies to the command, the extension host, the shebang interpreter, `sudo`, and the secrets injector.
+Five common tools resolve directly from standard install locations even when trust is on and `[bin]` is empty:
 
-It does not apply to commands inside a `.vrun` file. Those are resolved by `neotales-exec-script`, including `PATH`. See [Scripts](/guides/scripts/).
+| Tool | Checked locations |
+| --- | --- |
+| `dotnet` | `$DOTNET_ROOT/dotnet`, `$ProgramFiles/dotnet/dotnet`, `/usr/share/dotnet/dotnet`, `/usr/local/share/dotnet/dotnet` |
+| `go` | `$GOROOT/bin/go`, `/usr/local/go/bin/go`, `/usr/lib/go/bin/go` |
+| `pwsh` | `/usr/bin/pwsh`, `/usr/local/bin/pwsh`, `$ProgramFiles/PowerShell/7/pwsh.exe`, `$ProgramFiles/PowerShell/7-preview/pwsh.exe` |
+| `bun` | `~/.bun/bin/bun`, `/usr/local/bin/bun` |
+| `ghostty` | `/usr/bin/ghostty`, `/usr/local/bin/ghostty` |
 
-## Overrides
+On Windows, `dotnet`, `go`, and `bun` check `.exe` suffixes. Built-in script runtimes resolved via registered paths in `neotales-exec` also pass runtime trust, whereas shims placed on `PATH` by version managers (such as `mise`, Homebrew, or Volta) are refused unless their `bin` directory is added to `[bin]` or trust is turned off.
 
-`--no-trust` turns trust off for that invocation. `[trust] mode = off` turns it off in config. `--trust` turns it back on.
+:::tip
+To use tools installed via Homebrew, `mise`, or Volta without passing `--no-trust`, add their shim or bin directories under `[bin]` in `~/.config/vaelrun/config.ini`.
+:::
 
-A `[trust]` block in a folder `vrun.ini` is ignored. Only global config changes the default. See [Config](/guides/config/).
+## Scope and exemptions
+
+Trust checks apply to:
+
+- Direct commands launched by `vrun`
+- Host runtimes for built-in script suffixes and `[extensions]` templates
+- Interpreters parsed from `#!` [shebangs](/guides/shebang/)
+- `sudo` when `--sudo` is passed
+- The `[secrets] injector` program (see [Secrets](/guides/secrets/))
+
+Three launch paths are exempt and allow `PATH` hits even when trust is enabled:
+
+- Commands executed inside a `.vrun` file or an inline script `[alias]` (resolved by `neotales-exec-script`; see [Scripts](/guides/scripts/))
+- Text editors invoked via `-e` / `--edit` (`$VISUAL`, `$EDITOR`, `vi`, `notepad`)
+- Platform openers (`xdg-open`, `open`, `wslview`, `explorer.exe`)
+
+## Trust controls and overrides
+
+`vrun` does not have a separate `trust` subcommand; configure trust using CLI flags or INI settings:
+
+| Control | Scope | Behavior |
+| --- | --- | --- |
+| `--trust` | CLI flag (single run) | Forces trust checks on, overriding `[trust] mode = off`. |
+| `--no-trust` | CLI flag (single run) | Disables trust checks for the run, allowing `PATH` hits. |
+| `[trust] mode = on` | Global `config.ini` | Enables trust checks by default (initial default). |
+| `[trust] mode = off` | Global `config.ini` | Disables trust checks by default across invocations. |
+| `[bin]` | Global or folder INI | Whitelists one directory per line for bare command lookup. |
+
+A `[trust]` section placed in a folder `vrun.ini` or `.vrun.ini` is ignored so project folders cannot disable trust for callers. See [Config](/guides/config/).

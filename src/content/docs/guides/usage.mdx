@@ -1,0 +1,121 @@
+---
+title: Usage
+description: Command-line assignments, dotenv loading, flags, dispatch order, subcommands, and exit codes.
+---
+
+import { Aside, Tabs, TabItem } from "@astrojs/starlight/components";
+
+## Command-line structure
+
+Tokens before the command are `NAME=value` assignments, bare dotenv file paths, or `vrun` flags:
+
+```sh
+vrun MY_VAR=test ./.env ./app
+```
+
+A bare token counts as a dotenv file only when it resolves to an existing file named `.env` or ending in `.env`. If the path does not exist, `vrun` treats it as the command instead and fails with exit `127`. Use `--env-file <path>` when you want missing files to fail with an I/O error (exit `1`) or when the filename does not end in `.env`.
+
+Relative paths given to `-e`, `--env-file`, and bare `.env` tokens resolve left-to-right against the working directory as `-C` updates it. Put `-C <dir>` before any relative env file that should resolve inside `<dir>`.
+
+## Environment build order and expansion
+
+`vrun` builds one ordered environment document for the child process:
+
+1. Parent environment variables.
+2. Dotenv files, in command-line order.
+3. Variables removed by `-u` / `--unset`.
+4. Inline `NAME=value` assignments.
+
+Later steps override earlier ones. If a `[secrets] injector` is configured, `vrun` sends that merged document to the injector on stdin and replaces the environment with the injector's stdout. See [Secrets](/guides/secrets/).
+
+Values inside dotenv files stay literal, including single-quoted values. Only inline command-line assignments expand `$VAR` or `${VAR}`, and expansion runs after the secrets injector returns against keys already in the environment. A key added only by the injector is not expanded.
+
+Your interactive shell expands bare `$` and double-quoted `$` before `vrun` starts, so quote inline assignments appropriately for your shell:
+
+<Tabs>
+  <TabItem label="POSIX shell (sh / bash / zsh)">
+
+Single quotes prevent the shell from expanding `$HOME` so `vrun` expands it instead:
+
+```sh
+vrun MY_VAR='$HOME' ./app
+vrun 'MY_VAR=$HOME' ./app
+```
+
+  </TabItem>
+  <TabItem label="PowerShell">
+
+Single quotes also keep `$HOME` literal until `vrun` reads its arguments:
+
+```powershell
+vrun MY_VAR='$HOME' ./app.exe
+vrun 'MY_VAR=$HOME' ./app.exe
+```
+
+  </TabItem>
+  <TabItem label="Windows cmd.exe">
+
+`cmd.exe` does not strip single quotes, so `'MY_VAR=$HOME'` keeps literal quotes and fails assignment parsing. Leave the key unquoted (`%VAR%` still expands in `cmd.exe`, while `$VAR` stays literal for `vrun`), or store variables in a `.env` file:
+
+```bat
+vrun MY_VAR=$USERPROFILE ./app.exe
+vrun ./.env ./app.exe
+```
+
+  </TabItem>
+</Tabs>
+
+## Flags
+
+`vrun` parses flags only before the command token. Everything after the command token is forwarded to the target as its own arguments.
+
+| Flag | Behavior |
+| --- | --- |
+| `-e`, `--edit <path>` | Opens `<path>` in `$VISUAL`, `$EDITOR`, `vi` on Unix, or `notepad` on Windows. Cannot be combined with a command (exits `2`), ignores `--detach` and `--sudo`, and allows `PATH` hits past strict trust. |
+| `--env-file <path>` | Loads a dotenv file regardless of filename. Exits `1` if the file cannot be read or parsed. |
+| `-C`, `--chdir <dir>` | Updates the working directory left-to-right for later relative flag paths and sets the child working directory. |
+| `-u`, `--unset <NAME>` | Removes `NAME` from the child environment. |
+| `--trust`, `--no-trust` | Overrides `[trust] mode` for this invocation. See [Trust](/guides/trust/). |
+| `--detach` | Starts the process detached in the background and exits `0` without waiting. |
+| `--sudo` | Prefixes `sudo` onto the resolved argv after trust checks pass. |
+| `--` | Ends `vrun` option parsing and forces execution mode (`run`) on the remaining arguments. `vrun -- ./doc.pdf` refuses with exit `126` instead of opening the PDF. |
+| `-h`, `--help` | Prints help including `vaelrun`, the version, and the invoked executable name when placed before the command. |
+| `--version` | Prints the `vaelrun` version and exits `0`. |
+
+## Subcommands
+
+When `open`, `start`, `run`, or `complete` appears as the first command token (without `--` forcing execution mode), `vrun` handles it as a subcommand:
+
+| Subcommand | Arguments | Behavior |
+| --- | --- | --- |
+| `open <target>` | Exactly 1 target (extra args exit `2`) | Opens `<target>` with the platform opener (`xdg-open`, `open`, `wslview` or `explorer.exe` on WSL, or `ShellExecuteW` on Windows), respecting `--detach`. |
+| `start <command> [args]...` | Command plus optional args | Dispatches `<command>` with `--detach` enabled. On macOS, searches `<cwd>`, `/Applications`, and `~/Applications` for `.app` bundles and launches them with `open -n`. |
+| `run <command> [args]...` | Command plus optional args | Forces execution mode and skips the platform document opener, failing with exit `126` on non-executable files. |
+| `complete <shell>` | `bash`, `zsh`, `fish`, or `pwsh` | Prints a shell completion script to stdout. |
+
+## Dispatch order
+
+When resolving the command token, `vrun` follows the first matching rule:
+
+1. **Subcommands:** `open`, `start`, `run`, and `complete` run as subcommands unless `--` forced `run` mode.
+2. **Directories:** A directory path, including `.`, opens in the file manager in implicit mode (or fails with exit `126` in `run` mode).
+3. **URLs:** `http://` and `https://` open in the browser when `[open] urls` is `on` in [Config](/guides/config/). When `[open] urls` is `off`, URL tokens exit `1`.
+4. **`.vrun` files:** Any existing `*.vrun` file runs through the built-in script runner. See [Scripts](/guides/scripts/).
+5. **Path fallback to `.vrun`:** A path with slashes such as `./dir/cmd` runs `./dir/cmd.vrun` when `./dir/cmd` is not an existing file or directory.
+6. **Unqualified names:** A bare name with no slashes checks `[alias]` in [Config](/guides/config/), then `<cwd>/cmd.vrun`, then built-in tool hints, `[bin]` directories, and `PATH` subject to [Trust](/guides/trust/).
+7. **Shebang sniffing:** When dispatching a file that is not `.vrun`, `vrun` sniffs extensionless files, built-in script suffixes, `[extensions]` suffixes, and `[scripts]` suffixes for `#!`. A `#!` shebang wins over both `[extensions]` and built-in suffix executors. See [Shebang](/guides/shebang/).
+8. **Extension executors:** If no `#!` line matched, `[extensions]` templates or built-in suffix runners execute the file with trailing arguments appended.
+9. **Binaries vs extensionless text:** An extensionless file containing a NUL byte executes directly as a binary. An extensionless text file with `chmod +x` and no `#!` opens with the platform opener in implicit mode (or fails with exit `126` in `run` mode).
+10. **Fallback opener:** Any remaining unmapped file (or unqualified token with an extension) opens with the platform opener in implicit mode, or exits `126` / `127` when `run` mode is active.
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | The command succeeded, or a detached launch spawned in the background. |
+| Child status | When waiting on a child process, `vrun` returns the child's exit code. |
+| `128 + signal` | On Unix, when a waited child terminates from a signal, `vrun` returns `128` plus the signal number. |
+| `1` | Configuration parse error, script failure, secrets injector failure, disabled URL opening, or I/O error. |
+| `2` | Invalid command-line usage, unknown flag, or wrong subcommand argument count. |
+| `126` | [Trust](/guides/trust/) refused a `PATH`-only program, or the target file cannot be executed. |
+| `127` | The command, target file, or interpreter could not be found. |

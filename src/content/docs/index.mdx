@@ -1,0 +1,74 @@
+---
+title: Vaelrun
+description: Run commands, scripts, folders, and URLs the same way on Linux, macOS, and Windows.
+template: splash
+hero:
+  title: Vaelrun
+  tagline: Run commands, scripts, folders, and URLs the same way on Linux, macOS, and Windows.
+  actions:
+    - text: Install vrun
+      link: /guides/install/
+      icon: right-arrow
+      variant: primary
+    - text: Read Usage
+      link: /guides/usage/
+      variant: secondary
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+import XmasSceneBanner from "../../components/XmasSceneBanner.astro";
+
+<XmasSceneBanner />
+
+Most developer tools assume a Unix shell. On Windows, `cmd.exe` and PowerShell reject `NAME=value` prefixes before a command, ignore `#!` shebang lines, and provide no single command that opens a folder, launches a URL, and runs a program.
+
+`vrun` gives you one command across Linux, macOS, and Windows. It ships as a single native binary per platform with no background daemon, no account, and no telemetry.
+
+## Quick start
+
+Copy one of these commands and adjust the target path for your machine:
+
+```sh
+vrun MY_VAR=test ./app
+vrun .
+vrun https://vaelrun.dev
+vrun --detach ./server
+```
+
+1. `vrun MY_VAR=test ./app` adds `MY_VAR=test` to `./app` for that single run without modifying your shell.
+2. `vrun .` opens the current directory in your system file manager.
+3. `vrun https://vaelrun.dev` opens the URL in your default browser when `[open] urls` is enabled.
+4. `vrun --detach ./server` spawns `./server` in the background and returns immediately with exit code `0`.
+
+Start with [Install](/guides/install/), review command flags in [Usage](/guides/usage/), or copy complete workflows from [Examples](/guides/examples/).
+
+## Capabilities
+
+<CardGrid>
+  <Card title="Unified command and environment dispatch" icon="rocket">
+  Pass inline `NAME=value` pairs, load `.env` files, resolve `.vrun` scripts, or open folders and URLs with one syntax across shells. Read [Usage](/guides/usage/).
+  </Card>
+  <Card title="Portable .vrun scripts and shebangs" icon="document">
+  Write pipelines, conditionals, and redirections in `.vrun` files, run 33 built-in script extensions, or parse `#!` lines on Windows. Read [Scripts](/guides/scripts/) and [Shebang](/guides/shebang/).
+  </Card>
+  <Card title="Layered INI config and aliases" icon="setting">
+  Keep global defaults in `config.ini` and per-project aliases, extension mappings, and `[bin]` directories in folder `vrun.ini` files. Read [Config](/guides/config/).
+  </Card>
+  <Card title="Trust boundaries and secret injection" icon="padlock">
+  Block untrusted `PATH` lookups by default and inject runtime secrets through a stdin/stdout dotenv hook without leaving plaintext values on disk. Read [Trust](/guides/trust/) and [Secrets](/guides/secrets/).
+  </Card>
+</CardGrid>
+
+## Workspace packages
+
+All three workspace crates are currently pre-1.0 (`0.0.0-alpha.1`) and are not yet published on crates.io (`publish = false`).
+
+| Crate | Role | Status |
+| --- | --- | --- |
+| `vaelrun` | CLI package providing the `vrun` executable (`vrun` is taken on crates.io) | Pre-1.0 alpha (`0.0.0-alpha.1`), build from source |
+| `vaelrun-core` | Core library handling INI config, dotenv merging, trust checks, and dispatch | Pre-1.0 alpha (`0.0.0-alpha.1`), in-repo library |
+| `vaelrun-ui` | Desktop task window crate (`tasks.json` and `runs.db`) | Pre-1.0 alpha (`0.0.0-alpha.1`), under development |
+
+## Source and license
+
+The source code lives at [github.com/neotales/vaelrun](https://github.com/neotales/vaelrun), maintained by [Neotales](https://neotales.dev). Vaelrun is distributed under the MIT license.

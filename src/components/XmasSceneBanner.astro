@@ -1,0 +1,153 @@
+---
+import XmasLights from "./XmasLights.astro";
+
+interface Props {
+  compact?: boolean;
+  showLights?: boolean;
+  class?: string;
+}
+
+const {
+  compact = false,
+  showLights = compact,
+  class: className = "",
+} = Astro.props;
+---
+
+<div
+  class={`xmas-only-block not-content vrun-xmas-banner ${compact ? "is-compact" : ""} ${className}`.trim()}
+  aria-hidden="true"
+>
+  <div class="vrun-xmas-scene-frame">
+    {showLights && <XmasLights compact class="vrun-xmas-banner-lights" />}
+
+    <picture>
+      <source srcset="/xmas/scene-winter-night.webp" type="image/webp" />
+      <img
+        src="/xmas/scene-winter-night.png"
+        alt=""
+        width="1440"
+        height="420"
+        class={`vrun-xmas-backdrop ${compact ? "is-compact" : ""}`.trim()}
+      />
+    </picture>
+
+    <div class="vrun-xmas-characters">
+      <img
+        src="/xmas/reindeer.png"
+        alt=""
+        width="240"
+        height="240"
+        class="vrun-xmas-reindeer"
+      />
+      <img
+        src="/xmas/santa.png"
+        alt=""
+        width="192"
+        height="224"
+        class="vrun-xmas-santa"
+      />
+      <img
+        src="/xmas/reindeer.png"
+        alt=""
+        width="240"
+        height="240"
+        class="vrun-xmas-reindeer is-flipped"
+      />
+    </div>
+  </div>
+</div>
+
+<style>
+  .vrun-xmas-banner {
+    margin-block: 0 1.25rem;
+  }
+
+  .vrun-xmas-banner.is-compact {
+    margin-block: 0.5rem 1.5rem;
+  }
+
+  .vrun-xmas-scene-frame {
+    position: relative;
+    overflow: hidden;
+    border-radius: 0.5rem;
+    border: 2px solid #b88a32;
+    background: #07110d;
+  }
+
+  .vrun-xmas-banner-lights {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    z-index: 10;
+  }
+
+  .vrun-xmas-backdrop {
+    display: block;
+    width: 100%;
+    height: 196px;
+    object-fit: cover;
+    object-position: bottom;
+  }
+
+  .vrun-xmas-backdrop.is-compact {
+    height: 164px;
+  }
+
+  .vrun-xmas-characters {
+    pointer-events: none;
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 1.5rem;
+    padding: 0 1rem 0.375rem;
+  }
+
+  .vrun-xmas-reindeer {
+    width: 4.75rem;
+    height: 4.75rem;
+    flex-shrink: 0;
+    object-fit: contain;
+    object-position: bottom;
+  }
+
+  .vrun-xmas-reindeer.is-flipped {
+    transform: scaleX(-1);
+  }
+
+  .vrun-xmas-santa {
+    width: 2.75rem;
+    height: 3.25rem;
+    flex-shrink: 0;
+    object-fit: contain;
+    object-position: bottom;
+  }
+
+  @media (min-width: 40rem) {
+    .vrun-xmas-backdrop {
+      height: 256px;
+    }
+
+    .vrun-xmas-backdrop.is-compact {
+      height: 204px;
+    }
+
+    .vrun-xmas-characters {
+      gap: 3.25rem;
+      padding: 0 2.5rem 0.625rem;
+    }
+
+    .vrun-xmas-reindeer {
+      width: 6.75rem;
+      height: 6.75rem;
+    }
+
+    .vrun-xmas-santa {
+      width: 3.5rem;
+      height: 4.125rem;
+    }
+  }
+</style>
