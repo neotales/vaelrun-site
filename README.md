@@ -4,14 +4,18 @@ Documentation site for [Vaelrun](https://vaelrun.dev) (`vrun`). Astro and Starli
 
 ## Prerequisites
 
-[Bun](https://bun.sh/) 1.4 or newer.
+Node 26 or newer and pnpm 12 or newer.
 
 ## Local development
 
 ```sh
-bun install
-bun run dev
-bun run build
+pnpm install
+pnpm dev
+pnpm build
 ```
 
-`bun run dev` serves the site locally. `bun run build` writes the static site to `dist/`.
+`pnpm dev` serves the site locally. `pnpm build` writes the static site to `dist/`.
+
+## License
+
+MIT. See `LICENSE`.

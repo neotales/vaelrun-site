@@ -1,69 +1,73 @@
 ---
 title: Usage
-description: Assignments, dotenv files, edit, open, start, shebangs, and .vrun scripts.
+description: Assignments, dotenv files, flags, dispatch, and exit codes.
 ---
 
-Tokens before the command are environment assignments or dotenv paths. An assignment looks like `NAME=value`. A path is a dotenv file when it exists and the file name is `.env` or ends in `.env`.
+Tokens before the command are `NAME=value` assignments or dotenv paths.
 
-They are merged in order: the parent environment, then each dotenv file, then `-u`, then inline assignments. Later values override. That ordered document is what a secrets injector sees.
+A bare path is a dotenv file only when it exists and its name is `.env` or ends in `.env`. Inline assignments win over dotenv files.
 
-A dotenv file is not interpolated. Single quotes in the file stay single quotes. `vrun` expands `$NAME` and `${NAME}` only for an assignment on its own command line. From a shell, single quotes are how you pass that through. The shell expands a bare `$` and a double-quoted one before `vrun` starts.
+```sh
+vrun MY_VAR=test ./.env ./app
+```
+
+## Merge order
+
+vrun builds one ordered environment document:
+
+1. The parent environment.
+2. Dotenv files, in the order given.
+3. `-u` / `--unset`.
+4. Inline assignments.
+
+Later values override earlier ones. That ordered document is what a secrets injector sees. See [Secrets](/guides/secrets/).
+
+## Interpolation
+
+Dotenv files are not interpolated, including single quotes. Only command-line assignments expand, and only after the injector returns. A key the injector added is not expanded.
+
+The shell expands a bare `$` and a double-quoted one before `vrun` starts. Single quotes are how you pass an assignment through:
 
 ```sh
 vrun MY_VAR='$HOME' ./app
 vrun 'MY_VAR=$HOME' ./app
 ```
 
-```sh
-vrun MY_VAR=test ./path/to/.env dotnet build
-```
+## Flags
 
-`--env-file <path>` loads a dotenv file even when the name does not match. `--` ends `vrun` parsing. The next token is the command.
+Flags apply only before the command.
 
-## Edit
+- `-e` / `--edit` opens in `$VISUAL`, then `$EDITOR`, then `vi` on Unix or `notepad` on Windows.
+- `--env-file <path>` loads a dotenv file even when the name does not match.
+- `-C` / `--chdir` changes the working directory.
+- `-u` / `--unset` removes a variable.
+- `--trust` / `--no-trust` override config.
+- `--detach` does not wait. `start` does the same.
+- `--sudo` prefixes the resolved argv with `sudo` after resolution. It is not an implicit escalation.
+- `--` ends vrun parsing. The next token is the command, even if it is `open` or `.`.
+- `-h` / `--help` is help only before the command. Help prints `vaelrun`, the version, and the invoked name.
+- `--version` prints the version.
 
-`-e` / `--edit` opens a file in `$VISUAL`, then `$EDITOR`, then `vi` on Unix or `notepad` on Windows.
+## Implicit dispatch
 
-```sh
-vrun -e ./path/to/file.cs
-```
+The first match wins:
 
-## Open
+1. `open`, `start`, `run`, and `complete` are subcommands when they are the first command token.
+2. A directory, including `.`, opens in the file manager.
+3. `http://` and `https://` open in the browser when `[open] urls` is on.
+4. `*.vrun` runs as a portable script. See [Scripts](/guides/scripts/).
+5. A mapped extension runs its executor. Extra arguments are appended.
+6. A shebang script runs its interpreter, including on Windows. A shebang wins over an extension executor.
+7. An executable file runs.
+8. Anything else with no mapping opens with the platform opener, unless `run` was asked to execute it.
 
-`open` forces the platform opener. A directory, including `.`, opens in the file manager. An `http://` or `https://` URL opens in the browser.
+`run` forces execute and skips the document opener. `open` forces the opener. `start` detaches. `complete bash|zsh|fish|pwsh` prints a completion script.
 
-```sh
-vrun .
-vrun open ./notes.pdf
-```
+## Exit codes
 
-## Start and detach
-
-`start` launches the command in the background. `--detach` does the same.
-
-```sh
-vrun start ghostty
-vrun --detach ./server
-```
-
-## Shebang
-
-A script with a shebang runs its interpreter, including on Windows. `vrun` reads the `#!` line and executes that interpreter.
-
-## Extension executors
-
-A mapped extension runs the executor from config. Extra arguments are appended. See [Config](/guides/config/).
-
-Without a config override, `vrun` already knows `.sh`, `.ps1`, `.ts`, `.js`, `.go`, `.cs`, `.csproj`, `.py`, `.rb`, `.nu`, `.exs`, `.lua`, `.php`, `.tcl`, `.fish`, `.groovy`, `.awk`, `.dart`, `.jl`, `.pl`, `.rkt`, `.zsh`, `.bat`, `.cmd`, and `.r`. `.py` uses `uv` only when `python` is not found.
-
-## .vrun scripts
-
-A `*.vrun` file is one command graph per line, not a shell. `#` starts a comment. A leading `#!` line is skipped.
-
-`|`, `&&`, `||`, and `;` join commands on a line. A failing line stops the file unless `||` handled it.
-
-```sh
-dotnet build && dotnet test
-cargo test | head
-missing-tool || echo skipped
-```
+- `0` success, including a detach that spawned.
+- A waited command returns the child status.
+- `2` usage.
+- `126` trust refusal or a file that cannot be executed.
+- `127` not found.
+- `1` config, script, or IO error.

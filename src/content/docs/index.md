@@ -3,12 +3,24 @@ title: Vaelrun
 description: Cross-platform run, open, and start.
 ---
 
-`vrun` runs a command, opens a path, or starts a process the same way on Linux, macOS, and Windows. Assignments and dotenv files go before the command. A directory, a URL, or a document opens with the platform opener.
+Vaelrun is the cross-platform `vrun` launcher. It runs a command, opens a path or URL, or detaches a process.
 
-The binary is one static executable. It does not embed a JavaScript runtime.
+`NAME=value` prefixes, dotenv files, and `#!` scripts work the same way on Linux, macOS, and Windows. The binary is one static executable. It does not embed a JavaScript runtime.
 
 ```sh
 vrun MY_VAR=test ./path/to/.env dotnet build
 vrun .
-vrun -e ./path/to/file.cs
+vrun --detach ./server
 ```
+
+## Packages
+
+- `vaelrun-core` is the library crate.
+- `vaelrun` is the CLI package. Its executable is `vrun`, because that name is taken on crates.io.
+- `vaelrun-ui` is the desktop app.
+
+## License
+
+MIT. There is no hosted auth.
+
+Start with [Install](/guides/install/), then read [Usage](/guides/usage/).
