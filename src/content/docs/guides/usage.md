@@ -56,10 +56,11 @@ The first match wins:
 2. A directory, including `.`, opens in the file manager.
 3. `http://` and `https://` open in the browser when `[open] urls` is on.
 4. `*.vrun` runs as a portable script. See [Scripts](/guides/scripts/).
-5. A mapped extension runs its executor. Extra arguments are appended.
-6. A shebang script runs its interpreter, including on Windows. A shebang wins over an extension executor.
-7. An executable file runs.
-8. Anything else with no mapping opens with the platform opener, unless `run` was asked to execute it.
+5. A path with no suffix, `./dir/cmd`, runs `./dir/cmd.vrun` when `cmd` is not already a file. An unqualified `cmd` falls back to `<cwd>/cmd.vrun` after an alias miss, before `PATH`.
+6. A mapped extension runs its executor. Extra arguments are appended.
+7. A shebang script runs its interpreter, including on Windows. A shebang wins over an extension executor.
+8. An executable file runs.
+9. Anything else with no mapping opens with the platform opener, unless `run` was asked to execute it.
 
 `run` forces execute and skips the document opener. `open` forces the opener. `start` detaches. `complete bash|zsh|fish|pwsh` prints a completion script.
 

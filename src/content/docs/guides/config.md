@@ -13,6 +13,33 @@ Later files override earlier ones for the same extension, alias, trust key, secr
 2. `C:\ProgramData\vaelrun\etc\config.ini` on Windows only
 3. `~/.config/vaelrun/config.ini`
 4. `$VAELRUN_CONFIG` if set
+5. `<cwd>/vrun.ini`
+6. `<cwd>/.vrun.ini`
+
+## Folder config
+
+After the global files, vrun reads `vrun.ini` and `.vrun.ini` from the working directory. The directory is the parsed `-C` directory, not the process directory.
+
+A missing folder file is ignored. A file that does not parse is an error. `.vrun.ini` wins over `vrun.ini` for the same alias or extension key. `[bin]`, `[detach]`, and `[scripts]` still append.
+
+In a folder file only, `[trust]` and `[open]` are ignored completely. They are not applied, and a bad value such as `urls = maybe` is not an error. Global files still parse and apply both sections. Other folder sections stay valid: `[alias]`, `[extensions]`, `[bin]`, `[detach]`, `[scripts]`, and `[secrets]`.
+
+```ini
+# ./vrun.ini
+[alias]
+build = ./scripts/build.ps1 -c Release
+
+[extensions]
+.cs = dotnet run --project $s
+
+[bin]
+./tools
+
+[trust]
+mode = off
+```
+
+The `[trust]` block in this folder file is ignored. Trust stays on.
 
 ## Sections
 
@@ -39,12 +66,32 @@ C:\Tools\bin
 
 ### `[alias]`
 
-Maps a name to an argv. An alias may point at a script.
+Maps a name to an argv, a `.vrun` path, or exec-script source.
 
 ```ini
 [alias]
 build = dotnet build
 ```
+
+A value whose first token is a path ending in `.vrun`, or whose path with `.vrun` appended exists, runs that file with the script runner. vrun runs the file itself; it is not spawned as a program name. Extra tokens in the alias and extra CLI arguments become script arguments.
+
+```ini
+[alias]
+cmd = ./path/to/cmd.vrun
+```
+
+An indented line continues the previous alias value, joined with a newline. A line with `key = value` starts a new alias. That is enough to hold `if` / `else` without a template:
+
+```ini
+[alias]
+pick = if -n "hi" {
+        ./bin/yes
+    } else {
+        ./bin/no
+    }
+```
+
+A value with a newline, `|`, `&&`, `||`, or one that starts with `if` is run as exec-script source with templates off. Anything else is argv.
 
 ### `[trust]`
 

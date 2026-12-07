@@ -28,6 +28,46 @@ The runner handles:
 
 `fail_fast` is on: the first top-level statement that returns non-zero stops the file. `&&` and `||` still short-circuit inside a statement.
 
+## Examples
+
+A pipeline:
+
+```sh
+printf '%s\n' alpha beta | sort
+```
+
+An `&&` / `||` chain:
+
+```sh
+dotnet build && dotnet test || echo "build or test failed"
+```
+
+An `if` / `else` block:
+
+```sh
+if -f ./app.csproj {
+    dotnet build
+} else {
+    echo "run from the project folder"
+}
+```
+
+`vrun ./dir/cmd` runs `./dir/cmd.vrun` when `./dir/cmd` is not already a file. The same applies to `dir/cmd` and an absolute path. After an alias miss, an unqualified `cmd` also falls back to `<cwd>/cmd.vrun` before `PATH`.
+
+A folder alias can point at a `.vrun` file or hold the same script syntax:
+
+```ini
+[alias]
+ship = ./path/to/cmd.vrun
+pick = if -n "hi" {
+        ./bin/yes
+    } else {
+        ./bin/no
+    }
+```
+
+A `.vrun` alias runs the file itself with the script runner. Extra alias tokens and extra CLI arguments become script arguments.
+
 ## Environment and resolution
 
 The script receives the prepared vaelrun environment and the working directory. Commands inside the file are resolved by `neotales-exec-script`, including `PATH`. vrun trust does not re-check those names.
