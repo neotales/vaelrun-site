@@ -160,7 +160,7 @@ print("hello from VaelJS")
 vrun ./app.vjs
 ```
 
-`.vjs` and `.vts` prefer `vjs`, then `vjs-lite`, when that file is on disk. `.ts` and `.tsx` are not VaelJS by default: they stay on `bun`, then `node`. Point a suffix at VaelJS explicitly when you want it:
+`.vjs` and `.vts` prefer `vjs`, then `vjs-lite`, when that file is on disk. `.ts` and `.tsx` are not VaelJS by default: they stay on `bun`. Point a suffix at VaelJS explicitly when you want it:
 
 ```ini
 [extensions]
