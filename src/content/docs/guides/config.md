@@ -1,11 +1,22 @@
 ---
 title: Config
-description: INI search order, sections, and override rules.
+description: Where vrun looks for INI, what each section does, and which file wins.
 ---
 
-vrun reads INI. A missing file is ignored. A file that does not parse is an error.
+Put a `vrun.ini` next to the work and it applies there:
 
-Later files override earlier ones for the same extension, alias, trust key, secrets injector, or open key. `[bin]`, `[detach]`, and `[scripts]` append. The other sections replace by key.
+```ini
+# ./vrun.ini
+[alias]
+build = ./scripts/build.ps1 -c Release
+
+[bin]
+./tools
+```
+
+A missing file is ignored. A file that does not parse is an error.
+
+Later files override earlier ones for the same extension, alias, trust key, secrets injector, or open key. `[bin]`, `[detach]`, and `[scripts]` append instead. The other sections replace by key.
 
 ## Search order
 
@@ -16,13 +27,15 @@ Later files override earlier ones for the same extension, alias, trust key, secr
 5. `<cwd>/vrun.ini`
 6. `<cwd>/.vrun.ini`
 
+The working directory is the parsed `-C` directory, not the process directory.
+
 ## Folder config
 
-After the global files, vrun reads `vrun.ini` and `.vrun.ini` from the working directory. The directory is the parsed `-C` directory, not the process directory.
+Steps 5 and 6 are the folder files. `.vrun.ini` wins over `vrun.ini` for the same alias or extension. `[bin]`, `[detach]`, and `[scripts]` still append.
 
-A missing folder file is ignored. A file that does not parse is an error. `.vrun.ini` wins over `vrun.ini` for the same alias or extension key. `[bin]`, `[detach]`, and `[scripts]` still append.
+In a folder file only, `[trust]` and `[open]` are ignored completely. They are not applied, and a bad value such as `urls = maybe` is not an error. Global files still parse and apply both sections.
 
-In a folder file only, `[trust]` and `[open]` are ignored completely. They are not applied, and a bad value such as `urls = maybe` is not an error. Global files still parse and apply both sections. Other folder sections stay valid: `[alias]`, `[extensions]`, `[bin]`, `[detach]`, `[scripts]`, and `[secrets]`.
+The other folder sections stay valid: `[alias]`, `[extensions]`, `[bin]`, `[detach]`, `[scripts]`, and `[secrets]`.
 
 ```ini
 # ./vrun.ini
@@ -73,7 +86,7 @@ Maps a name to an argv, a `.vrun` path, or exec-script source.
 build = dotnet build
 ```
 
-A value whose first token is a path ending in `.vrun`, or whose path with `.vrun` appended exists, runs that file with the script runner. vrun runs the file itself; it is not spawned as a program name. Extra tokens in the alias and extra CLI arguments become script arguments.
+A value whose first token is a path ending in `.vrun`, or whose path with `.vrun` appended exists, runs that file with the script runner. `vrun` runs the file itself; it is not spawned as a program name. Extra tokens in the alias and extra CLI arguments become script arguments.
 
 ```ini
 [alias]
@@ -95,7 +108,7 @@ A value with a newline, `|`, `&&`, `||`, or one that starts with `if` is run as 
 
 ### `[trust]`
 
-`mode = on` or `mode = off`. The default is on.
+`mode = on` or `mode = off`. The default is on. See [Trust](/guides/trust/).
 
 ### `[detach]`
 
@@ -103,7 +116,7 @@ Names programs that must not keep a console. On Linux, Ghostty is detached.
 
 ### `[scripts]`
 
-One suffix per line. Those files may be sniffed for a shebang. They are not executors.
+One suffix per line. Those files may be sniffed for a shebang. They are not executors. See [Shebang](/guides/shebang/).
 
 ### `[open]`
 

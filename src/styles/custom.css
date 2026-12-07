@@ -1,0 +1,118 @@
+/*
+  Vaelrun colour themes.
+
+  Starlight reads the --sl-color-* variables below, so each theme only needs to
+  replace those. In dark themes --sl-color-black is the page background and
+  --sl-color-white is the lightest text. In light themes Starlight flips that
+  scale: --sl-color-black is the page background and --sl-color-white is the
+  darkest text.
+
+  The theme id is set on <html data-vaelrun-theme="..."> by the inline script
+  in astro.config.mjs before paint, and by ThemeSelect after a change.
+*/
+
+/* --------------------------------------------------------------------------
+   ink — near-black background, warm off-white text, leaf-green accent
+   -------------------------------------------------------------------------- */
+:root,
+:root[data-vaelrun-theme="ink"] {
+  --sl-color-black: #0b0d0c;
+  --sl-color-gray-6: #121513;
+  --sl-color-gray-5: #1e231f;
+  --sl-color-gray-4: #4c574f;
+  --sl-color-gray-3: #8a978d;
+  --sl-color-gray-2: #e8e4d8;
+  --sl-color-gray-1: #f3efe4;
+  --sl-color-white: #fbf8ef;
+
+  --sl-color-accent-low: #123320;
+  --sl-color-accent: #6fbf73;
+  --sl-color-accent-high: #9fe0a0;
+}
+
+/* --------------------------------------------------------------------------
+   paper — warm paper background, ink text, the same green used sparingly
+   -------------------------------------------------------------------------- */
+:root[data-vaelrun-theme="paper"],
+:root[data-vaelrun-theme="paper"][data-theme="light"] {
+  --sl-color-black: #f6f0e4;
+  --sl-color-gray-7: #fbf7ef;
+  --sl-color-gray-6: #eee6d6;
+  --sl-color-gray-5: #d8cdb8;
+  --sl-color-gray-4: #a1937a;
+  --sl-color-gray-3: #6b6152;
+  --sl-color-gray-2: #2f2b23;
+  --sl-color-gray-1: #1c1914;
+  --sl-color-white: #131110;
+
+  --sl-color-accent-low: #dfeedb;
+  --sl-color-accent: #287040;
+  --sl-color-accent-high: #1f5c30;
+}
+
+/* --------------------------------------------------------------------------
+   slate — dark blue-gray, copper accent
+   -------------------------------------------------------------------------- */
+:root[data-vaelrun-theme="slate"] {
+  --sl-color-black: #0c1116;
+  --sl-color-gray-6: #131a21;
+  --sl-color-gray-5: #202a33;
+  --sl-color-gray-4: #4f6070;
+  --sl-color-gray-3: #8fa0ad;
+  --sl-color-gray-2: #d7dee4;
+  --sl-color-gray-1: #e8edf1;
+  --sl-color-white: #f5f8fa;
+
+  --sl-color-accent-low: #3a2418;
+  --sl-color-accent: #c97b46;
+  --sl-color-accent-high: #e8a878;
+}
+
+/* --------------------------------------------------------------------------
+   dawn — light cool gray, deep blue accent
+   -------------------------------------------------------------------------- */
+:root[data-vaelrun-theme="dawn"],
+:root[data-vaelrun-theme="dawn"][data-theme="light"] {
+  --sl-color-black: #eef1f4;
+  --sl-color-gray-7: #f6f8fa;
+  --sl-color-gray-6: #e2e7ec;
+  --sl-color-gray-5: #cbd3db;
+  --sl-color-gray-4: #8b97a3;
+  --sl-color-gray-3: #5c6873;
+  --sl-color-gray-2: #232b33;
+  --sl-color-gray-1: #161c22;
+  --sl-color-white: #0f1318;
+
+  --sl-color-accent-low: #dbe6f5;
+  --sl-color-accent: #1f4f9c;
+  --sl-color-accent-high: #173c78;
+}
+
+/* --------------------------------------------------------------------------
+   brick — dark warm brown-black, brick-red accent
+   -------------------------------------------------------------------------- */
+:root[data-vaelrun-theme="brick"] {
+  --sl-color-black: #191110;
+  --sl-color-gray-6: #221714;
+  --sl-color-gray-5: #33231e;
+  --sl-color-gray-4: #6b5248;
+  --sl-color-gray-3: #a68e83;
+  --sl-color-gray-2: #e6d8cf;
+  --sl-color-gray-1: #f2e9e2;
+  --sl-color-white: #faf3ec;
+
+  --sl-color-accent-low: #3d1a15;
+  --sl-color-accent: #c9564a;
+  --sl-color-accent-high: #e07a6a;
+}
+
+/* Keep code blocks legible: their frame background follows the theme surface. */
+.expressive-code .frame {
+  border-color: var(--sl-color-hairline-light);
+  border-radius: 0.4rem;
+}
+
+.sl-markdown-content :not(pre) > code {
+  border: 1px solid var(--sl-color-hairline-light);
+  border-radius: 0.25rem;
+}

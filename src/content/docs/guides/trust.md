@@ -1,11 +1,18 @@
 ---
 title: Trust
-description: Which programs may launch, and how to turn trust off.
+description: Which programs vrun may start, and how to turn trust off.
 ---
+
+Trust checks the program `vrun` starts for you. A bare name that is only found on `PATH` is refused:
+
+```sh
+vrun ls          # exit 126
+vrun ./ls        # a relative path with a separator: allowed
+```
 
 Trust is on unless config or `--no-trust` turns it off.
 
-A program vrun launches itself may run only if one of these is true:
+A program `vrun` launches itself may run only if one of these is true:
 
 - The argv is an absolute path.
 - The argv is a relative path that contains a separator.
@@ -23,3 +30,5 @@ It does not apply to commands inside a `.vrun` file. Those are resolved by `neot
 ## Overrides
 
 `--no-trust` turns trust off for that invocation. `[trust] mode = off` turns it off in config. `--trust` turns it back on.
+
+A `[trust]` block in a folder `vrun.ini` is ignored. Only global config changes the default. See [Config](/guides/config/).

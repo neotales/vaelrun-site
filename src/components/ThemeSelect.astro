@@ -1,0 +1,322 @@
+---
+const darkThemes = [
+  { id: "ink", label: "Ink (Dark)", swatch: "#9fe0a0" },
+  { id: "slate", label: "Slate (Dark)", swatch: "#e8a878" },
+  { id: "brick", label: "Brick (Dark)", swatch: "#e07a6a" },
+] as const;
+
+const lightThemes = [
+  { id: "paper", label: "Paper (Light)", swatch: "#287040" },
+  { id: "dawn", label: "Dawn (Light)", swatch: "#1f4f9c" },
+] as const;
+---
+
+<vrun-theme-select class="vrun-theme-select">
+  <button
+    type="button"
+    class="vrun-mode-toggle"
+    aria-label="Toggle light and dark mode"
+    title="Toggle light and dark mode"
+  >
+    <svg
+      class="vrun-icon-sun"
+      viewBox="0 0 24 24"
+      width="15"
+      height="15"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="4" />
+      <path
+        d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
+      />
+    </svg>
+    <svg
+      class="vrun-icon-moon"
+      viewBox="0 0 24 24"
+      width="15"
+      height="15"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+    </svg>
+  </button>
+
+  <label class="vrun-theme-label">
+    <span class="vrun-theme-swatch" aria-hidden="true"></span>
+    <select aria-label="Select Vaelrun theme" class="vrun-theme-dropdown">
+      <optgroup label="Dark themes">
+        {darkThemes.map((theme) => (
+          <option value={theme.id} data-swatch={theme.swatch}>{theme.label}</option>
+        ))}
+      </optgroup>
+      <optgroup label="Light themes">
+        {lightThemes.map((theme) => (
+          <option value={theme.id} data-swatch={theme.swatch}>{theme.label}</option>
+        ))}
+      </optgroup>
+    </select>
+    <svg class="vrun-theme-caret" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M4.22 6.22a.75.75 0 0 1 1.06 0L8 8.94l2.72-2.72a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 7.28a.75.75 0 0 1 0-1.06Z"
+      />
+    </svg>
+  </label>
+</vrun-theme-select>
+
+<script
+  is:inline
+  set:html={`(() => {
+    try {
+      const valid = ['ink', 'paper', 'slate', 'dawn', 'brick'];
+      const saved = localStorage.getItem('vaelrun-theme-v1');
+      const theme = saved && valid.indexOf(saved) !== -1 ? saved : 'ink';
+      document.querySelectorAll('vrun-theme-select select').forEach((select) => {
+        select.value = theme;
+      });
+    } catch (_) {}
+  })();`}
+></script>
+
+<script>
+  type VrunTheme = "ink" | "paper" | "slate" | "dawn" | "brick";
+
+  const VALID: readonly VrunTheme[] = ["ink", "paper", "slate", "dawn", "brick"];
+  const LIGHT_THEMES: ReadonlySet<VrunTheme> = new Set(["paper", "dawn"]);
+  const STORAGE_KEY = "vaelrun-theme-v1";
+  const LAST_DARK_KEY = "vaelrun-last-dark-v1";
+  const THEME_EVENT = "vrun-theme-change";
+
+  function parseTheme(value: unknown): VrunTheme {
+    if (typeof value === "string" && (VALID as readonly string[]).includes(value)) {
+      return value as VrunTheme;
+    }
+    return "ink";
+  }
+
+  function resolveSavedTheme(): VrunTheme {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved && (VALID as readonly string[]).includes(saved)) {
+        return saved as VrunTheme;
+      }
+    } catch {
+      // Storage can be unavailable; fall through to the default.
+    }
+    return "ink";
+  }
+
+  function lastDarkTheme(): VrunTheme {
+    try {
+      const saved = localStorage.getItem(LAST_DARK_KEY);
+      if (saved && (VALID as readonly string[]).includes(saved) && !LIGHT_THEMES.has(parseTheme(saved))) {
+        return parseTheme(saved);
+      }
+    } catch {
+      // Ignore storage errors.
+    }
+    return "ink";
+  }
+
+  function pairToggleTarget(current: VrunTheme): VrunTheme {
+    if (current === "paper") return lastDarkTheme();
+    if (current === "dawn") return "slate";
+    if (current === "slate") return "dawn";
+    if (current === "ink") return "paper";
+    // brick has no light partner of its own; it toggles to paper.
+    return "paper";
+  }
+
+  function applyTheme(theme: VrunTheme, persist: boolean): void {
+    const mode = LIGHT_THEMES.has(theme) ? "light" : "dark";
+    document.documentElement.dataset.vaelrunTheme = theme;
+    document.documentElement.dataset.theme = mode;
+    try {
+      if (persist) {
+        localStorage.setItem(STORAGE_KEY, theme);
+        if (mode === "dark") localStorage.setItem(LAST_DARK_KEY, theme);
+      }
+      if (localStorage.getItem("starlight-theme") !== mode) {
+        localStorage.setItem("starlight-theme", mode);
+      }
+    } catch {
+      // Ignore storage errors.
+    }
+    document.querySelectorAll<HTMLSelectElement>("vrun-theme-select select").forEach((select) => {
+      select.value = theme;
+      const option = select.selectedOptions[0];
+      const swatch = option?.dataset.swatch;
+      if (swatch) {
+        const label = select.closest("label");
+        const dot = label?.querySelector<HTMLElement>(".vrun-theme-swatch");
+        if (dot) dot.style.background = swatch;
+      }
+    });
+    window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: { theme, mode } }));
+  }
+
+  class VrunThemeSelect extends HTMLElement {
+    private selectEl: HTMLSelectElement | null = null;
+    private toggleBtn: HTMLButtonElement | null = null;
+
+    connectedCallback(): void {
+      this.selectEl = this.querySelector("select");
+      this.toggleBtn = this.querySelector(".vrun-mode-toggle");
+
+      const current = document.documentElement.dataset.vaelrunTheme
+        ? parseTheme(document.documentElement.dataset.vaelrunTheme)
+        : resolveSavedTheme();
+      applyTheme(current, false);
+
+      this.selectEl?.addEventListener("change", this.onSelectChange);
+      this.toggleBtn?.addEventListener("click", this.onToggleClick);
+      window.addEventListener(THEME_EVENT, this.onThemeEvent);
+    }
+
+    disconnectedCallback(): void {
+      this.selectEl?.removeEventListener("change", this.onSelectChange);
+      this.toggleBtn?.removeEventListener("click", this.onToggleClick);
+      window.removeEventListener(THEME_EVENT, this.onThemeEvent);
+    }
+
+    private onSelectChange = (event: Event): void => {
+      if (event.currentTarget instanceof HTMLSelectElement) {
+        applyTheme(parseTheme(event.currentTarget.value), true);
+      }
+    };
+
+    private onToggleClick = (): void => {
+      const current = parseTheme(document.documentElement.dataset.vaelrunTheme);
+      applyTheme(pairToggleTarget(current), true);
+    };
+
+    private onThemeEvent = (): void => {
+      const current = parseTheme(document.documentElement.dataset.vaelrunTheme);
+      if (this.selectEl && this.selectEl.value !== current) {
+        this.selectEl.value = current;
+      }
+    };
+  }
+
+  if (!customElements.get("vrun-theme-select")) {
+    customElements.define("vrun-theme-select", VrunThemeSelect);
+  }
+</script>
+
+<style>
+  .vrun-theme-select {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .vrun-mode-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border-radius: 0.45rem;
+    border: 1px solid var(--sl-color-gray-5);
+    background: var(--sl-color-gray-6);
+    color: var(--sl-color-text);
+    cursor: pointer;
+    transition: border-color 140ms ease, transform 140ms ease;
+  }
+
+  .vrun-mode-toggle:hover {
+    border-color: var(--sl-color-accent-high);
+    transform: translateY(-1px);
+  }
+
+  :global(:root[data-theme="light"]) .vrun-mode-toggle {
+    background: var(--sl-color-gray-6);
+  }
+
+  .vrun-icon-sun {
+    display: inline;
+  }
+
+  .vrun-icon-moon {
+    display: none;
+  }
+
+  :global(:root[data-theme="light"]) .vrun-icon-sun {
+    display: none;
+  }
+
+  :global(:root[data-theme="light"]) .vrun-icon-moon {
+    display: inline;
+  }
+
+  .vrun-theme-label {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.28rem 0.6rem;
+    border-radius: 0.45rem;
+    border: 1px solid var(--sl-color-gray-5);
+    background: var(--sl-color-gray-6);
+    color: var(--sl-color-text);
+    cursor: pointer;
+    transition: border-color 140ms ease;
+  }
+
+  .vrun-theme-label:hover,
+  .vrun-theme-label:focus-within {
+    border-color: var(--sl-color-accent-high);
+  }
+
+  .vrun-theme-label:has(:focus-visible),
+  .vrun-mode-toggle:focus-visible {
+    outline: 2px solid var(--sl-color-accent-high);
+    outline-offset: 2px;
+  }
+
+  .vrun-theme-swatch {
+    width: 0.62rem;
+    height: 0.62rem;
+    border-radius: 999px;
+    background: var(--sl-color-accent-high);
+    box-shadow: 0 0 0 1.5px var(--sl-color-white);
+    flex-shrink: 0;
+  }
+
+  .vrun-theme-dropdown {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    color: var(--sl-color-text);
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    padding-inline-end: 1.1rem;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .vrun-theme-dropdown option,
+  .vrun-theme-dropdown optgroup {
+    background: var(--sl-color-gray-6);
+    color: var(--sl-color-text);
+  }
+
+  .vrun-theme-caret {
+    position: absolute;
+    right: 0.45rem;
+    pointer-events: none;
+    color: var(--sl-color-gray-3);
+  }
+</style>
