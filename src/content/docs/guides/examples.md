@@ -117,14 +117,14 @@ vrun ./scripts/pick.vrun
 
 ## Branch on the host operating system
 
-`vrun` sets `VAELRUN_OS` for every `.vrun` file and inline script alias when you have not set it yourself, so one script can branch on the platform:
+`vrun` sets `VAELRUN_OS` for every `.vrun` file and inline script alias, so one script can branch on the platform. Compare `VAELRUN_OS` in `if` / `else if` / `else`:
 
 ```sh
 # ./scripts/os.vrun
 if "$VAELRUN_OS" == "windows" {
     echo windows
-} else if "$VAELRUN_OS" == "macos" {
-    echo macos
+} else if "$VAELRUN_OS" == "darwin" {
+    echo darwin
 } else {
     echo linux
 }
@@ -134,7 +134,11 @@ if "$VAELRUN_OS" == "windows" {
 vrun ./scripts/os.vrun
 ```
 
-The value is `windows`, `macos`, or `linux`. A `VAELRUN_OS` already present in the environment is left alone, so you can force a branch while testing.
+The generated value is the host's `std::env::consts::OS` name, with Apple's `macos` reported as `darwin`. On the common hosts that is `windows`, `darwin`, `linux`, `freebsd`, `netbsd`, `openbsd`, `dragonfly`, `android`, or `ios`, and every other Rust target string — `solaris`, `illumos`, `aix`, `hurd`, `haiku`, `redox`, `fuchsia`, `vxworks`, `espidf`, `horizon`, `vita`, `emscripten`, `wasi`, `hermit`, `cuda`, `none` — is passed through unchanged. A custom or future Rust target still works because `vrun` never substitutes `linux` for a name it does not know.
+
+A `VAELRUN_OS` already present in the environment is kept exactly, so you can force a branch while testing.
+
+`vrun` also sets `OS` only when it is absent, to the same host name. An `OS` the system or the user already set is left alone: its spelling and value are not rewritten, and `VAELRUN_OS` remains the normalized name to compare. The known aliases are normalized — `Windows_NT` and `win32` become `windows`, and `Darwin`, `macos`, `mac`, and `osx` become `darwin` — while any other existing `OS` value is lowercased and used as given.
 
 ## Run a file through `#!/usr/bin/env`
 
