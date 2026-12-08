@@ -71,7 +71,7 @@ const seasonalThemes = [
       </optgroup>
       <optgroup label="Seasonal">
         {seasonalThemes.map((theme) => (
-          <option value={theme.id} data-swatch={theme.swatch}>{theme.label}</option>
+          <option value={theme.id} data-swatch={theme.swatch} selected={theme.id === "christmas"}>{theme.label}</option>
         ))}
       </optgroup>
     </select>
@@ -111,7 +111,7 @@ const seasonalThemes = [
           var old = localStorage.getItem('vaelrun-theme-v1');
           if (old && legacy[old]) saved = legacy[old];
         }
-        current = saved && valid[saved] ? saved : 'obsidian-forge';
+        current = saved && valid[saved] ? saved : 'christmas';
       }
       document.querySelectorAll('vrun-theme-select select').forEach((select) => {
         select.value = current;
@@ -166,7 +166,7 @@ const seasonalThemes = [
         return LEGACY_MAP[value];
       }
     }
-    return "obsidian-forge";
+    return "christmas";
   }
 
   function resolveSavedTheme(): VrunTheme {
@@ -184,7 +184,7 @@ const seasonalThemes = [
     } catch {
       // Storage may be unavailable; fall back to default.
     }
-    return "obsidian-forge";
+    return "christmas";
   }
 
   function lastDarkTheme(): VrunTheme {
@@ -199,7 +199,7 @@ const seasonalThemes = [
     } catch {
       // Ignore storage errors.
     }
-    return "obsidian-forge";
+    return "christmas";
   }
 
   function pairToggleTarget(current: VrunTheme): VrunTheme {
@@ -372,7 +372,7 @@ const seasonalThemes = [
     width: 0.65rem;
     height: 0.65rem;
     border-radius: 999px;
-    background: var(--vrun-swatch);
+    background: var(--vrun-swatch, #DC2626);
     border: 1px solid var(--sl-color-gray-4);
     flex-shrink: 0;
   }

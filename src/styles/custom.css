@@ -60,9 +60,8 @@
 }
 
 /* --------------------------------------------------------------------------
-   1. obsidian-forge (Default, Dark)
+   1. obsidian-forge (Dark)
    -------------------------------------------------------------------------- */
-:root,
 :root[data-vaelrun-theme="obsidian-forge"] {
   color-scheme: dark;
   --vrun-canvas: #090a0d;
@@ -676,8 +675,9 @@ starlight-tabs .tab > [role="tab"][aria-selected="true"] {
 
 /* === VAELRUN XMAS THEME START === */
 /* --------------------------------------------------------------------------
-   7. christmas (Seasonal Dark, midnight evergreen + holly crimson + gold)
+   7. christmas (Seasonal Default, Dark, midnight evergreen + holly crimson + gold)
    -------------------------------------------------------------------------- */
+:root,
 :root[data-vaelrun-theme="christmas"] {
   color-scheme: dark;
   --vrun-canvas: #07110d;
@@ -692,7 +692,6 @@ starlight-tabs .tab > [role="tab"][aria-selected="true"] {
   --vrun-btn-border: #dc2626;
   --vrun-btn-hover: #991b1b;
   --vrun-swatch: #dc2626;
-  --vrun-xmas-clearance: 1.5rem;
 
   --sl-color-black: #07110d;
   --sl-color-gray-6: #0e1b15;
@@ -718,7 +717,10 @@ starlight-tabs .tab > [role="tab"][aria-selected="true"] {
   --sl-color-hairline-light: var(--vrun-border);
   --sl-color-hairline: var(--vrun-border);
   --sl-color-hairline-shade: var(--vrun-border);
+}
 
+:root[data-vaelrun-theme="christmas"] {
+  --vrun-xmas-clearance: 1.5rem;
   scroll-padding-top: calc(
     1.5rem + var(--sl-nav-height) + var(--sl-mobile-toc-height) + var(--vrun-xmas-clearance)
   );

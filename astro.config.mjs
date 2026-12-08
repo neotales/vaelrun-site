@@ -30,7 +30,7 @@ const themeInitScript = `(() => {
         localStorage.setItem('vaelrun-theme-v2', saved);
       }
     }
-    var theme = saved && themes[saved] ? saved : 'obsidian-forge';
+    var theme = saved && themes[saved] ? saved : 'christmas';
     var mode = themes[theme];
     var root = document.documentElement;
     root.dataset.vaelrunTheme = theme;

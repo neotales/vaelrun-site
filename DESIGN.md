@@ -10,7 +10,7 @@ This document records the typography, themes, contrast ratios, and component rul
 
 ## Color themes
 
-The site supports 7 themes stored in `localStorage` under `vaelrun-theme-v2`, defaulting to `obsidian-forge`. Legacy keys stored under `vaelrun-theme-v1` migrate automatically (`ink` -> `emerald-terminal`, `paper` -> `alabaster-press`, `slate` -> `midnight-cobalt`, `dawn` -> `nordic-slate`, `brick` -> `obsidian-forge`).
+The site supports 7 themes stored in `localStorage` under `vaelrun-theme-v2`, currently defaulting to `christmas` as the seasonal default (`obsidian-forge` and all other themes remain selectable). Legacy keys stored under `vaelrun-theme-v1` migrate automatically (`ink` -> `emerald-terminal`, `paper` -> `alabaster-press`, `slate` -> `midnight-cobalt`, `dawn` -> `nordic-slate`, `brick` -> `obsidian-forge`).
 
 Every theme sets explicit `color-scheme`, stepped canvas and surface tokens, `1px` hairline borders, high-contrast prose accents, and primary buttons meeting at least 5.0:1 WCAG contrast. Cyan hues are excluded across all palettes.
 
