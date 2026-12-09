@@ -171,12 +171,12 @@ remain errors and do not continue.
 
 ### Architecture
 
-`vrun` sets `VAELRUN_ARCH` for a `.vrun` script.
-If `VAELRUN_ARCH` is set, it is normalized.
-If `ARCH` is missing or empty, it becomes that value.
-If `ARCH` is set and `VAELRUN_ARCH` is not, `VAELRUN_ARCH` is the normalized `ARCH`.
-In that case, `ARCH` is left unchanged.
-If neither is set, both come from the host.
+- `vrun` sets `VAELRUN_ARCH` for a `.vrun` script.
+- If `VAELRUN_ARCH` is set, it is normalized.
+- If `ARCH` is missing or empty, it becomes that value.
+- If `ARCH` is set and `VAELRUN_ARCH` is not, `VAELRUN_ARCH` is the normalized `ARCH`.
+- In that case, `ARCH` is left unchanged.
+- If neither is set, both come from the host.
 
 Architecture names are matched without regard to case:
 
@@ -188,10 +188,10 @@ Architecture names are matched without regard to case:
 | `arm32`, `arm`, `armv6`, `armv6l`, `armv7`, `armv7l`, `armhf` | `arm32`      |
 
 Any other value is lowercased and kept, so `riscv64` stays `riscv64`.
-Installers use `ARCH` when set, otherwise `VAELRUN_ARCH`, otherwise the machine.
-`amd64` selects the `x86_64` archive.
-`arm64` selects the `aarch64` archive.
-`amd32`, `arm32`, and any other name fail as an unsupported platform.
+- Installers use `ARCH` when set, otherwise `VAELRUN_ARCH`, otherwise the machine.
+- `amd64` selects the `x86_64` archive.
+- `arm64` selects the `aarch64` archive.
+- `amd32`, `arm32`, and any other name fail as an unsupported platform.
 
 ```sh
 # ./scripts/arch.vrun
@@ -201,12 +201,12 @@ echo "$ARCH"
 
 ### XDG directories
 
-For `.vrun` scripts, `vrun` sets these variables only when they are missing or empty.
-A set value is kept.
-The directories are not created.
-Defaults use the host operating system, not a forced `VAELRUN_OS`.
-Home is `HOME`, or `USERPROFILE` when `HOME` is missing.
-If neither home variable is set, defaults that need a home are skipped.
+- `vrun` sets these for a `.vrun` script only when they are missing or empty.
+- A set value is kept.
+- The directories are not created.
+- Defaults use the host operating system, not a forced `VAELRUN_OS`.
+- Home is `HOME`, or `USERPROFILE` when `HOME` is missing.
+- If neither home variable is set, defaults that need a home are skipped.
 
 | Variable          | Linux                                   | macOS                               | Windows                                             |
 |-------------------|-----------------------------------------|-------------------------------------|-----------------------------------------------------|

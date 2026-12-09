@@ -149,12 +149,12 @@ A `VAELRUN_OS` already present in the environment is kept exactly, so you can fo
 
 ## Read the normalized architecture
 
-`vrun` sets `VAELRUN_ARCH` for a `.vrun` script.
-If `VAELRUN_ARCH` is set, it is normalized.
-If `ARCH` is missing or empty, it becomes that normalized value.
-If `ARCH` is set and `VAELRUN_ARCH` is not, `VAELRUN_ARCH` is the normalized `ARCH`.
-In that case, `ARCH` stays unchanged.
-If neither variable is set, both come from the host.
+- `vrun` sets `VAELRUN_ARCH` for a `.vrun` script.
+- If `VAELRUN_ARCH` is set, it is normalized.
+- If `ARCH` is missing or empty, it becomes that normalized value.
+- If `ARCH` is set and `VAELRUN_ARCH` is not, `VAELRUN_ARCH` is the normalized `ARCH`.
+- In that case, `ARCH` stays unchanged.
+- If neither variable is set, both come from the host.
 
 Names are matched without regard to case:
 
@@ -174,10 +174,10 @@ echo "$VAELRUN_ARCH"
 echo "$ARCH"
 ```
 
-Installers use `ARCH` when set, otherwise `VAELRUN_ARCH`, otherwise the machine.
-`amd64` selects the `x86_64` archive.
-`arm64` selects the `aarch64` archive.
-`amd32`, `arm32`, and any other name fail as unsupported.
+- Installers use `ARCH` when set, otherwise `VAELRUN_ARCH`, otherwise the machine.
+- `amd64` selects the `x86_64` archive.
+- `arm64` selects the `aarch64` archive.
+- `amd32`, `arm32`, and any other name fail as unsupported.
 See [Scripts](/guides/scripts/) for XDG directory defaults.
 
 ## Run a file through `#!/usr/bin/env`

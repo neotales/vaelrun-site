@@ -72,12 +72,13 @@ irm https://vaelrun.dev/install.ps1 | iex
 
 The installer maps the host operating system and CPU to one of six release
 archives. An unknown pair fails with the pair in the message instead of guessing.
+
 ### Architecture selection
 
-The installer uses `ARCH` when it is set, otherwise `VAELRUN_ARCH`, otherwise the machine.
-`amd64` selects the `x86_64` archive.
-`arm64` selects the `aarch64` archive.
-`amd32`, `arm32`, and any other name fail.
+- The installer uses `ARCH` when it is set, otherwise `VAELRUN_ARCH`, otherwise the machine.
+- `amd64` selects the `x86_64` archive.
+- `arm64` selects the `aarch64` archive.
+- `amd32`, `arm32`, and any other name fail.
 
 Architecture aliases are case-insensitive:
 
