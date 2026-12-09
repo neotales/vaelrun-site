@@ -145,6 +145,12 @@ remain errors and do not continue.
 
 `vrun` sets `VAELRUN_ARCH` for a `.vrun` script; if already set, its value is normalized. If `ARCH` is unset, `vrun` sets it to that normalized value. If `ARCH` is set and `VAELRUN_ARCH` is not, `VAELRUN_ARCH` becomes the normalized `ARCH`, while `ARCH` stays unchanged. If neither is set, both come from the host. Normalization maps `x86_64` and `x64` to `amd64`; `x86`, `i386`, and `i686` to `amd32`; `aarch64` to `arm64`; and `arm` and `armv7` to `arm32`. Any other value is lowercased and kept, so `riscv64` stays `riscv64`. The installers use `ARCH` if set, otherwise `VAELRUN_ARCH`, otherwise the machine; only `amd64` and `arm64` have a release archive.
 
+For `.vrun` scripts, `vrun` sets the following XDG directories only when each variable is missing or empty. Existing non-empty values are kept, and the directories are not created:
+
+- **Linux:** `XDG_CONFIG_HOME` defaults to `$HOME/.config`, `XDG_DATA_HOME` to `$HOME/.local/share`, `XDG_STATE_HOME` to `$HOME/.local/state`, and `XDG_CACHE_HOME` to `$HOME/.cache`. `XDG_CONFIG_DIRS` defaults to `/etc/xdg`, and `XDG_DATA_DIRS` to `/usr/local/share:/usr/share`. `XDG_RUNTIME_DIR` defaults to `/run/user/$UID` only when `UID` is set.
+- **macOS:** config, data, and state default to `$HOME/Library/Application Support`; cache defaults to `$HOME/Library/Caches`. `XDG_RUNTIME_DIR` uses `TMPDIR`, or `/tmp` when `TMPDIR` is unavailable.
+- **Windows:** config defaults to `%APPDATA%`; data, state, and cache default to `%LOCALAPPDATA%`. `XDG_RUNTIME_DIR` uses `TEMP`.
+
 When you pass `--sudo` to a `.vrun` script or script alias, `vrun` checks `sudo` against [Trust](/guides/trust/) once before execution starts (refusing a `PATH`-only `sudo` with exit `126`) rather than prefixing `sudo` onto each pipeline stage.
 
 ## Built-in file runners
