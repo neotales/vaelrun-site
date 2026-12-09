@@ -27,12 +27,32 @@ The runner supports:
 - Parenthesized groups (`( ... )`)
 - `if`, `elseif` (`elif`, `else if`), and `else` blocks using `{ }`
 - Conditions: `true`, `false`, `-e`, `-f`, `-d`, `-z`, `-n`, comparisons, `!`, `&&`, and `||`
+- `switch` / `case` blocks
 - Command substitution (`$( ... )`)
 - Redirections (`>`, `>>`, `2>`, `2>>`, `<`, and `<(command)`)
 - Builtins that always run inside the script, even if a program of the same name is on `PATH`: `export`, `unset`, `dotenv`, `cd`, `pwd`, `cwd`, `pushd`, `popd`, `exit`, `true`, and `false`
 - Fallbacks for `echo`, `cat`, `print`, `printf`, and `which` when those names are absent from the script `PATH`
 
 Execution stops at the first top-level statement that returns a non-zero exit code, while `&&` and `||` continue to short-circuit within a single statement.
+
+Semicolons end statements, just like newlines. `echo a; echo b` runs both commands. `&&` and `||` are unchanged. `#` starts a comment; `//` is not a comment.
+
+```sh
+switch ($KIND) {
+case "build":
+    echo build
+    break
+case "test", "check":
+    echo test
+    fallthrough
+default:
+    echo other
+}
+```
+
+`switch` expands the value in parentheses once and compares it to each case as text. It does not use glob matching. A case does not fall through; the next `case` or `default` ends it. `case "a", "b":` matches either value. `fallthrough` continues into the next body and must be last in its case. `break` leaves the switch, then the script continues after it.
+
+`return` leaves the script, like `exit` with no status; `return 2` leaves with status `2`. It does not merely leave the switch. `default` is optional and last. With no match and no default, the switch does nothing and exits `0`.
 
 ### What the runner fills in
 
