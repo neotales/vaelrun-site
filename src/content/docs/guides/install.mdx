@@ -72,6 +72,7 @@ irm https://vaelrun.dev/install.ps1 | iex
 
 The installer maps the host operating system and CPU to one of six release
 archives. An unknown pair fails with the pair in the message instead of guessing.
+It uses `ARCH` when set, otherwise `VAELRUN_ARCH`, otherwise the machine.
 
 | Target triple | Archive |
 | --- | --- |

@@ -147,6 +147,8 @@ A `VAELRUN_OS` already present in the environment is kept exactly, so you can fo
 
 `vrun` also sets `OS` only when it is absent, to the same host name. An `OS` the system or the user already set is left alone: its spelling and value are not rewritten, and `VAELRUN_OS` remains the normalized name to compare. The known aliases are normalized — `Windows_NT` and `win32` become `windows`, and `Darwin`, `macos`, `mac`, and `osx` become `darwin` — while any other existing `OS` value is lowercased and used as given.
 
+`vrun` sets `VAELRUN_ARCH` for a `.vrun` script; if already set, its value is normalized. If `ARCH` is unset, `vrun` sets it to that normalized value. If `ARCH` is set and `VAELRUN_ARCH` is not, `VAELRUN_ARCH` becomes the normalized `ARCH`, while `ARCH` stays unchanged. If neither is set, both come from the host. Normalization maps `x86_64` and `x64` to `amd64`; `x86`, `i386`, and `i686` to `amd32`; `aarch64` to `arm64`; and `arm` and `armv7` to `arm32`. Any other value is lowercased and kept, so `riscv64` stays `riscv64`. The installers use `ARCH` if set, otherwise `VAELRUN_ARCH`, otherwise the machine; only `amd64` and `arm64` have a release archive.
+
 ## Run a file through `#!/usr/bin/env`
 
 ```py

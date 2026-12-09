@@ -143,6 +143,8 @@ remain errors and do not continue.
 
 `.vrun` scripts and inline script aliases receive the merged child environment and working directory (`-C`). Commands invoked inside a `.vrun` script or script alias are resolved by `neotales-exec-script` on `PATH` and are exempt from `vrun` `[trust]` checks.
 
+`vrun` sets `VAELRUN_ARCH` for a `.vrun` script; if already set, its value is normalized. If `ARCH` is unset, `vrun` sets it to that normalized value. If `ARCH` is set and `VAELRUN_ARCH` is not, `VAELRUN_ARCH` becomes the normalized `ARCH`, while `ARCH` stays unchanged. If neither is set, both come from the host. Normalization maps `x86_64` and `x64` to `amd64`; `x86`, `i386`, and `i686` to `amd32`; `aarch64` to `arm64`; and `arm` and `armv7` to `arm32`. Any other value is lowercased and kept, so `riscv64` stays `riscv64`. The installers use `ARCH` if set, otherwise `VAELRUN_ARCH`, otherwise the machine; only `amd64` and `arm64` have a release archive.
+
 When you pass `--sudo` to a `.vrun` script or script alias, `vrun` checks `sudo` against [Trust](/guides/trust/) once before execution starts (refusing a `PATH`-only `sudo` with exit `126`) rather than prefixing `sudo` onto each pipeline stage.
 
 ## Built-in file runners
