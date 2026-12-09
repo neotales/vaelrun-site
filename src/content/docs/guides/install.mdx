@@ -21,6 +21,9 @@ curl -fsSL https://vaelrun.dev/install.sh | bash
 `install.sh` runs in bash on Linux and macOS, and in Git Bash on Windows. The
 same file is served from GitHub at
 `https://raw.githubusercontent.com/neotales/vaelrun/dev/install.sh`.
+It starts with `#!/usr/bin/env bash`, and `install.ps1` starts with
+`#!/usr/bin/env pwsh`, so either file can be executed directly. Windows
+PowerShell still treats that first line as a comment.
 
   </TabItem>
   <TabItem label="Windows PowerShell, PowerShell 7">

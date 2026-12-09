@@ -17,6 +17,17 @@ A bare token counts as a dotenv file only when it resolves to an existing file n
 
 Relative paths given to `-e`, `--env-file`, and bare `.env` tokens resolve left-to-right against the working directory as `-C` updates it. Put `-C <dir>` before any relative env file that should resolve inside `<dir>`.
 
+## Run a script from stdin
+
+`vrun -` reads a script from stdin; arguments after `-` are the script arguments. A pipe with no command does the same when stdin is not a terminal. With a terminal and no command, `vrun` prints usage and does not wait.
+
+If the input starts with `#!`, that interpreter runs the script. `#!/usr/bin/env vrun` does not spawn `vrun` again; it runs as a `.vrun` script. Without a shebang, the input is a `.vrun` script. `--detach` cannot be used with stdin.
+
+```sh
+echo 'echo from-stdin' | vrun
+printf '%s\n' '#!/bin/sh' 'echo shebang-ok' | vrun
+```
+
 ## Environment build order and expansion
 
 `vrun` builds one ordered environment document for the child process:
