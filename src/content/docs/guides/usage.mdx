@@ -119,3 +119,26 @@ When resolving the command token, `vrun` follows the first matching rule:
 | `2` | Invalid command-line usage, unknown flag, or wrong subcommand argument count. |
 | `126` | [Trust](/guides/trust/) refused a `PATH`-only program, or the target file cannot be executed. |
 | `127` | The command, target file, or interpreter could not be found. |
+
+### What the code means
+
+`0` means the command succeeded, a detached launch spawned, or a folder open started. On Windows,
+Explorer often exits `1` after opening a folder. `vrun .` and `vrun open <folder>` still exit `0`
+when Explorer started: they do not pass Explorer's `1` through or exit `1` with an empty message.
+A `start` or `run` command whose program never spawned is not success; a failed spawn is an error
+with a message.
+
+A waited child returns its status. On Unix, a child terminated by a signal returns `128` plus the
+signal number.
+
+`1` is a configuration or I/O error, a secrets-injector failure, a disabled URL, or a script
+failure other than a missing or unexecutable program. A timeout or wait failure is also this kind
+of error. It stops the script; `||` cannot catch it.
+
+`2` means bad usage. `126` means the program was found but cannot be executed, or trust refused a
+bare `PATH` name. Inside a `.vrun` file, `126` is a normal status, so `||` and `&&` decide what
+runs next.
+
+`127` means the command, file, or interpreter was not found. Inside a `.vrun` file, it is a normal
+status too: `missing-cmd-xyz || echo or-ok` runs the echo and can exit `0`. The not-found text is
+still written to stderr; it does not abort the script before `||`.

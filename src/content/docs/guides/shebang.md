@@ -45,6 +45,11 @@ There is no `/usr/bin/env` on Windows, and `vrun` never looks for `C:\usr\bin\en
 
 If an absolute interpreter path exists on disk, `vrun` uses that path directly. When `/usr/bin/NAME` does not exist on disk (for example on Windows), `vrun` strips `/usr/bin/` and resolves `NAME` so Unix scripts run cross-platform without edits.
 
+If the `#!` interpreter is an absolute path and that file exists, `vrun` runs that file. It does
+not strip the path to a bare name or trust-check that bare name: `C:\Program Files\nodejs\node.exe`
+is that file, not the name `node`. A missing absolute path returns `127`. A bare name, including
+`#!/usr/bin/env node`, is still resolved and trust-checked.
+
 ## Cross-platform runtime resolution
 
 When the parsed interpreter matches one of the recognized runtime names (`bash`, `sh`, `zsh`, `pwsh`, `powershell`, `python`/`python3`, `ruby`, `node`, `bun`, `deno`, `vjs`, `vjs-lite`, `nu`, `elixir`, `uv`, `lua`, `php`, `tclsh`, `fish`, `groovy`, `awk`, `dart`, `julia`, `perl`, `racket`, and `Rscript`/`rscript`), `vrun` builds the launch command with `neotales-run-script` or its own VaelJS registration. This enables cross-platform Windows runtime discovery and default flags (such as `-NoLogo` on `pwsh` and `powershell` when the `#!` line supplies no interpreter flags).

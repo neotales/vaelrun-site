@@ -34,6 +34,17 @@ The runner supports:
 
 Execution stops at the first top-level statement that returns a non-zero exit code, while `&&` and `||` continue to short-circuit within a single statement.
 
+### Missing and unexecutable programs
+
+```sh
+missing-cmd-xyz || echo or-ok
+```
+
+A missing program returns `127`; a program that exists but cannot run returns `126`. Both are
+normal statuses inside the statement, so `&&` and `||` can continue. With fail-fast on, a later
+top-level line still stops when the statement's final status is non-zero. Other runner failures
+remain errors and do not continue.
+
 ## Short names, aliases, and `--detach`
 
 - When a path such as `./dir/cmd`, `dir/cmd`, or `/abs/cmd` is neither an existing file nor directory, `vrun` executes `<path>.vrun` if that file exists.
@@ -58,11 +69,16 @@ For 35 other suffixes, `vrun` selects a host runtime through `neotales-run-scrip
 | VaelJS | `.vjs`, `.vts` | Prefers `vjs` then `vjs-lite` when that file is on disk |
 | Python | `.py` | Prefers `python` then `uv` |
 | PowerShell | `.ps1` | Prefers `pwsh` then `powershell` (passes `-NoLogo` and `-File` only, never `-ExecutionPolicy` or `-NoProfile`) |
-| .NET | `.cs`, `.csx`, `.dll`, `.exe`, `.csproj`, `.fsproj`, `.vbproj` | Runs with `dotnet` |
+| .NET | `.cs`, `.csx`, `.dll`, `.csproj`, `.fsproj`, `.vbproj` | Runs with `dotnet` |
 | Nushell | `.nu` | Runs with `nu` (Nushell) |
 | Systems and JVM | `.go`, `.dart`, `.groovy` | Runs with `go`, `dart`, and `groovy` |
 | Scripting and scientific | `.rb`, `.exs`, `.lua`, `.php`, `.tcl`, `.awk`, `.jl`, `.pl`, `.rkt`, `.r` | Runs with `ruby`, `elixir`, `lua`, `php`, `tclsh`, `awk`, `julia`, `perl`, `racket`, and `Rscript` |
 
 An `[extensions]` entry in [Config](/guides/config/) replaces the built-in executor for that suffix. A `#!` [shebang](/guides/shebang/) wins over both.
+
+Files ending in `.exe` run directly as the program; `vrun` does not send them to `dotnet`.
+`.dll`, `.cs`, `.csx`, and project files still use `dotnet`, while `.bat` and `.cmd` still use
+`cmd`. `[extensions]` entries for `.exe`, `.cmd`, or `.bat` are ignored. `vrun` prints a warning
+naming the config file and suffix, and keeps the built-in rule.
 
 `.vjs` and `.vts` are VaelJS files: `vrun` runs them with `vjs` when it is on disk, then `vjs-lite`. `.ts` and `.tsx` are not VaelJS unless you map them yourself, for example `.ts = vjs $s` under `[extensions]`.

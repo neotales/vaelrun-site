@@ -49,6 +49,7 @@ vrun https://vaelrun.dev
 ```
 
 A directory opens in the file manager, a document opens with the platform opener, and a URL opens in your browser when `[open] urls` is `on` in global [Config](/guides/config/).
+A folder open exits `0` when the opener started.
 
 ## Edit a file with `-e`
 
@@ -97,6 +98,12 @@ vrun ./scripts/test.vrun
 ```
 
 `&&` and `||` short-circuit within the statement, and execution stops on the first top-level statement that fails.
+
+A missing command returns `127` and can be handled by `||` inside the statement:
+
+```sh
+missing-cmd-xyz || echo or-ok
+```
 
 ## Conditionals with `if` / `else` in a `.vrun` file
 
