@@ -1,17 +1,113 @@
 ---
 title: Install
-description: Build vrun from source with Rust 1.100+ or download prebuilt CI workflow artifacts.
+description: Install vrun with one command on Linux, macOS, or Windows, or build it from source with Rust 1.100+.
 ---
 
 import { Aside, Tabs, TabItem } from "@astrojs/starlight/components";
 
-<Aside type="note">
-Vaelrun is pre-release (`0.0.0-alpha.1`). None of the workspace crates are published on crates.io yet, and no GitHub Releases or `v*` tags exist yet.
-</Aside>
+The installers fetch the newest published release, check the archive against
+`SHA256SUMS.txt`, and copy the single `vrun` binary into `~/.vaelrun/bin`
+(`%USERPROFILE%\.vaelrun\bin` on Windows).
+
+## One command
+
+<Tabs>
+  <TabItem label="Linux, macOS, Git Bash">
+
+```sh
+curl -fsSL https://vaelrun.dev/install.sh | bash
+```
+
+`install.sh` runs in bash on Linux and macOS, and in Git Bash on Windows. The
+same file is served from GitHub at
+`https://raw.githubusercontent.com/neotales/vaelrun/dev/install.sh`.
+
+  </TabItem>
+  <TabItem label="Windows PowerShell, PowerShell 7">
+
+```powershell
+irm https://vaelrun.dev/install.ps1 | iex
+```
+
+`install.ps1` runs in Windows PowerShell and in PowerShell 7 on Linux and macOS.
+On Linux and macOS, run it with `pwsh`; it installs the matching Linux or macOS
+binary rather than a Windows one. The same file is served from GitHub at
+`https://raw.githubusercontent.com/neotales/vaelrun/dev/install.ps1`.
+
+  </TabItem>
+</Tabs>
+
+The installer prints the directory it used. Add that directory to `PATH` to run
+`vrun` without the full path. The scripts never edit your shell profile.
+
+Verify the install:
+
+```sh
+vrun --version
+```
+
+## Choose a version or directory
+
+Both installers read two environment variables.
+
+| Variable | Effect |
+| --- | --- |
+| `VAELRUN_VERSION` | Release to install. Accepts `0.0.0-alpha.2` or `v0.0.0-alpha.2`. Defaults to the newest release in [`latest.txt`](https://vaelrun.dev/latest.txt). |
+| `VAELRUN_INSTALL_DIR` | Directory that receives `vrun` (`vrun.exe` on Windows). Defaults to `~/.vaelrun/bin`. |
+
+```sh
+curl -fsSL https://vaelrun.dev/install.sh | VAELRUN_VERSION=v0.0.0-alpha.2 VAELRUN_INSTALL_DIR="$HOME/.local/bin" bash
+```
+
+```powershell
+$env:VAELRUN_VERSION = 'v0.0.0-alpha.2'
+$env:VAELRUN_INSTALL_DIR = "$env:LOCALAPPDATA\vrun"
+irm https://vaelrun.dev/install.ps1 | iex
+```
+
+## Platforms and assets
+
+The installer maps the host operating system and CPU to one of six release
+archives. An unknown pair fails with the pair in the message instead of guessing.
+
+| Target triple | Archive |
+| --- | --- |
+| `x86_64-unknown-linux-gnu` | `vrun-<version>-x86_64-unknown-linux-gnu.tar.gz` |
+| `aarch64-unknown-linux-gnu` | `vrun-<version>-aarch64-unknown-linux-gnu.tar.gz` |
+| `x86_64-apple-darwin` | `vrun-<version>-x86_64-apple-darwin.tar.gz` |
+| `aarch64-apple-darwin` | `vrun-<version>-aarch64-apple-darwin.tar.gz` |
+| `x86_64-pc-windows-msvc` | `vrun-<version>-x86_64-pc-windows-msvc.zip` |
+| `aarch64-pc-windows-msvc` | `vrun-<version>-aarch64-pc-windows-msvc.zip` |
+
+Releases live at
+`https://github.com/neotales/vaelrun/releases/download/v<version>/`. For
+`0.0.0-alpha.2` the release is
+[`v0.0.0-alpha.2`](https://github.com/neotales/vaelrun/releases/tag/v0.0.0-alpha.2),
+and a download looks like:
+
+```text
+https://github.com/neotales/vaelrun/releases/download/v0.0.0-alpha.2/vrun-0.0.0-alpha.2-x86_64-unknown-linux-gnu.tar.gz
+```
+
+Linux archives target `*-unknown-linux-gnu` and link dynamically against glibc.
+The binaries are not signed.
+
+## Checksums and Windows unblocking
+
+Every archive is downloaded over HTTPS next to `SHA256SUMS.txt` from the same
+release. The installer verifies the SHA-256 before it extracts anything or runs
+any Windows unblock step.
+
+On Windows, the checksum is checked first; only after it matches does the
+installer unblock the downloaded archive with `Unblock-File`, then unblock the
+installed `vrun.exe`. A checksum mismatch stops the install without extracting
+the archive or unblocking a file. On Linux and macOS the installer does not call
+`Unblock-File`.
 
 ## Build from source
 
-`vrun` uses Rust edition 2024 and requires Rust `1.100.0` or newer (`rust-toolchain.toml` pins `1.100.0`). Clone the repository first, then install or compile the `vaelrun` CLI crate.
+`vrun` uses Rust edition 2024 and requires Rust `1.100.0` or newer
+(`rust-toolchain.toml` pins `1.100.0`).
 
 ```sh
 git clone https://github.com/neotales/vaelrun.git
@@ -20,8 +116,6 @@ cd vaelrun
 
 <Tabs>
   <TabItem label="Linux and macOS">
-
-Install `vrun` directly into Cargo's binary directory (`~/.cargo/bin`), or build a release binary at `target/release/vrun`:
 
 ```sh
 cargo install --path vaelrun
@@ -34,16 +128,8 @@ cargo build --release -p vaelrun
 mkdir -p ~/.local/bin && install -m 755 target/release/vrun ~/.local/bin/vrun
 ```
 
-Verify that `vrun` resolves on your `PATH`:
-
-```sh
-vrun --version
-```
-
   </TabItem>
   <TabItem label="Windows (PowerShell)">
-
-Install `vrun.exe` into `%USERPROFILE%\.cargo\bin`, or build a release binary at `target\release\vrun.exe`:
 
 ```powershell
 cargo install --path vaelrun
@@ -56,32 +142,16 @@ cargo build --release -p vaelrun
 Copy-Item .\target\release\vrun.exe "$env:LOCALAPPDATA\Microsoft\WindowsApps\vrun.exe"
 ```
 
-Verify the binary runs:
-
-```powershell
-vrun --version
-```
-
   </TabItem>
 </Tabs>
 
-## CI workflow artifacts
-
-The [release workflow](https://github.com/neotales/vaelrun/actions/workflows/release.yml) runs on `workflow_dispatch` or `v*` tags and builds six unsigned platform archives plus `SHA256SUMS.txt` as GitHub Actions workflow artifacts. Downloading workflow artifacts from GitHub Actions requires signing in to a GitHub account.
-
-| Runner | Target triple | Archive |
-| --- | --- | --- |
-| `ubuntu-24.04` | `x86_64-unknown-linux-gnu` | `vrun-<version>-x86_64-unknown-linux-gnu.tar.gz` |
-| `ubuntu-24.04-arm` | `aarch64-unknown-linux-gnu` | `vrun-<version>-aarch64-unknown-linux-gnu.tar.gz` |
-| `macos-15-intel` | `x86_64-apple-darwin` | `vrun-<version>-x86_64-apple-darwin.tar.gz` |
-| `macos-15` | `aarch64-apple-darwin` | `vrun-<version>-aarch64-apple-darwin.tar.gz` |
-| `windows-2025` | `x86_64-pc-windows-msvc` | `vrun-<version>-x86_64-pc-windows-msvc.zip` |
-| `windows-11-arm` | `aarch64-pc-windows-msvc` | `vrun-<version>-aarch64-pc-windows-msvc.zip` |
-
-Linux release binaries target `*-unknown-linux-gnu` and link dynamically against glibc. Workflow builds are unsigned and are not yet attached to GitHub Releases.
-
 ## Desktop crate (`vaelrun-ui`)
 
-The repository also contains `vaelrun-ui` (`0.0.0-alpha.1`), an in-repo desktop task window crate under active development. Release artifacts do not include `vaelrun-ui`. Building or testing `vaelrun-ui` pulls Git dependencies from `anomalyco/rune` and on Linux requires `pkg-config`, `libxkbcommon-dev`, `libwayland-dev`, and Zig `0.15.2`.
+The repository also contains `vaelrun-ui` (`0.0.0-alpha.2`), an in-repo desktop
+task window crate under active development. Release archives contain only
+`vrun`; they do not include `vaelrun-ui`. Building or testing `vaelrun-ui` pulls
+Git dependencies from `anomalyco/rune` and on Linux requires `pkg-config`,
+`libxkbcommon-dev`, `libwayland-dev`, and Zig `0.15.2`.
 
-Next: check command syntax and flags in [Usage](/guides/usage/), or start from concrete workflows in [Examples](/guides/examples/).
+Next: check command syntax and flags in [Usage](/guides/usage/), or start from
+concrete workflows in [Examples](/guides/examples/).
