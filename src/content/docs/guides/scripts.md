@@ -29,7 +29,7 @@ The runner supports:
 - Conditions: `true`, `false`, `-e`, `-f`, `-d`, `-z`, `-n`, comparisons, `!`, `&&`, and `||`
 - Command substitution (`$( ... )`)
 - Redirections (`>`, `>>`, `2>`, `2>>`, `<`, and `<(command)`)
-- Builtins that always run inside the script, even if a program of the same name is on `PATH`: `export`, `unset`, `dotenv`, `cd`, `pwd`, `cwd`, `pushd`, `popd`, and `exit`
+- Builtins that always run inside the script, even if a program of the same name is on `PATH`: `export`, `unset`, `dotenv`, `cd`, `pwd`, `cwd`, `pushd`, `popd`, `exit`, `true`, and `false`
 - Fallbacks for `echo`, `cat`, `print`, `printf`, and `which` when those names are absent from the script `PATH`
 
 Execution stops at the first top-level statement that returns a non-zero exit code, while `&&` and `||` continue to short-circuit within a single statement.
@@ -60,7 +60,16 @@ The first `echo` prints `hello`. The second prints `scoped`. The third prints `h
 - `cat` reads files, `-`, and a pipe. It supports `-n`, `-b`, `-s`, and `-E`.
 - `which` searches the script `PATH`. On Windows it also honors `PATHEXT`. `-a` lists every match. `-s` stays quiet. A miss exits `1`.
 
-`true` and `false` are not filled in. Use `if -f`, `if -d`, or `exit`.
+`true` and `false` always run inside the script, like `cd` and `export`; a program of the same name on `PATH` does not replace them. Extra arguments are ignored. `true` exits `0`; `false` exits `1`.
+
+When `mkdir` is not on the script `PATH`, the runner provides `mkdir` and `mkdir -p`. `mkdir dir` creates that one directory and fails if a parent is missing or it already exists. `mkdir -p` creates parents and succeeds if the directory already exists. Any other flag, including `-m`, fails and creates nothing. If `mkdir` is already on `PATH`, that program runs instead.
+
+Do not expect `ls`, `cp`, or `grep` inside a `.vrun` file; those are not filled in. For search, install ripgrep and call `rg`. For anything else, call a script or a program you installed.
+
+```sh
+false || echo or-ok
+mkdir -p build/out
+```
 
 ### Missing and unexecutable programs
 
