@@ -244,3 +244,36 @@ printf 'API_TOKEN="%s"\n' "$token"
 ```
 
 `vrun` sends the merged environment on stdin and replaces the child environment with the dotenv document returned on stdout. Quote values that contain spaces, `#`, quotes, or newlines so stdout stays valid dotenv, and check [Secrets](/guides/secrets/) for full error and trust rules.
+
+## Catch a missing command in a `.vrun` file
+
+```sh
+# ./scripts/recover.vrun
+try {
+    missing-cmd-xyz
+} catch 127 {
+    echo missing
+} catch {
+    echo "failed $EXIT_CODE"
+}
+```
+
+This catches a bad exit code only. A timeout or a bad `cd` still stops the file. See [Scripts](/guides/scripts/).
+
+## Switch on a value in a `.vrun` file
+
+```sh
+# ./scripts/kind.vrun
+switch ($KIND) {
+case "build":
+    echo build
+    break
+case "test", "check":
+    echo test
+    fallthrough
+default:
+    echo other
+}
+```
+
+A case does not fall through unless it ends with `fallthrough`. `break` leaves the switch. `return` leaves the script. See [Scripts](/guides/scripts/).

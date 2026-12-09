@@ -133,7 +133,8 @@ signal number.
 
 `1` is a configuration or I/O error, a secrets-injector failure, a disabled URL, or a script
 failure other than a missing or unexecutable program. A timeout or wait failure is also this kind
-of error. It stops the script; `||` cannot catch it.
+of error. It stops the script; `||` cannot catch it, and `try` / `catch` cannot catch it either.
+A bad exit code such as `126` or `127` can be caught. See [Scripts](/guides/scripts/).
 
 `2` means bad usage. `126` means the program was found but cannot be executed, or trust refused a
 bare `PATH` name. Inside a `.vrun` file, `126` is a normal status, so `||` and `&&` decide what
