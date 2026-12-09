@@ -71,6 +71,36 @@ false || echo or-ok
 mkdir -p build/out
 ```
 
+### Catching a failing exit status
+
+`try` / `catch` handles a bad exit code only. It does not catch a timeout, a bad `cd`, or another hard error; those still stop the file.
+
+```sh
+try {
+    false
+} catch {
+    echo "caught $EXIT_CODE"
+}
+```
+
+A body statement whose final status is non-zero stops the rest of the try body and runs `catch`. `EXIT_CODE` is that status. `false || echo ok` does not enter `catch`, because the statement ends at `0`; `missing-cmd-xyz` returns `127` and does enter `catch`. `exit` still leaves the script. If `catch` exits `0`, later lines in the file still run.
+
+Catch clauses can match specific exit codes:
+
+```sh
+try {
+    missing-cmd-xyz
+} catch 127 {
+    echo missing
+} catch 126 {
+    echo cannot
+} catch {
+    echo other
+}
+```
+
+The first matching catch runs. A bare `catch` handles any other bad code and must be last. `catch 0` is not allowed. If nothing matches, the bad status remains. Hard errors and `exit` are still not caught.
+
 ### Missing and unexecutable programs
 
 ```sh
