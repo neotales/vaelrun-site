@@ -55,15 +55,15 @@ Both installers read two environment variables.
 
 | Variable              | Effect                                                                                                                                             |
 |-----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| `VAELRUN_VERSION`     | Release to install. Accepts `0.0.0-alpha.2` or `v0.0.0-alpha.2`. Defaults to the newest release in [`latest.txt`](https://vaelrun.dev/latest.txt). |
+| `VAELRUN_VERSION`     | Release to install. Accepts `0.0.0-alpha.3` or `v0.0.0-alpha.3`. Defaults to the newest release in [`latest.txt`](https://vaelrun.dev/latest.txt). |
 | `VAELRUN_INSTALL_DIR` | Directory that receives `vrun` (`vrun.exe` on Windows). Defaults to `~/.vaelrun/bin`.                                                              |
 
 ```sh
-curl -fsSL https://vaelrun.dev/install.sh | VAELRUN_VERSION=v0.0.0-alpha.2 VAELRUN_INSTALL_DIR="$HOME/.local/bin" bash
+curl -fsSL https://vaelrun.dev/install.sh | VAELRUN_VERSION=v0.0.0-alpha.3 VAELRUN_INSTALL_DIR="$HOME/.local/bin" bash
 ```
 
 ```powershell
-$env:VAELRUN_VERSION = 'v0.0.0-alpha.2'
+$env:VAELRUN_VERSION = 'v0.0.0-alpha.3'
 $env:VAELRUN_INSTALL_DIR = "$env:LOCALAPPDATA\vrun"
 irm https://vaelrun.dev/install.ps1 | iex
 ```
@@ -103,12 +103,12 @@ Any other value is lowercased and kept.
 
 Releases live at
 `https://github.com/neotales/vaelrun/releases/download/v<version>/`. For
-`0.0.0-alpha.2` the release is
-[`v0.0.0-alpha.2`](https://github.com/neotales/vaelrun/releases/tag/v0.0.0-alpha.2),
+`0.0.0-alpha.3` the release is
+[`v0.0.0-alpha.3`](https://github.com/neotales/vaelrun/releases/tag/v0.0.0-alpha.3),
 and a download looks like:
 
 ```text
-https://github.com/neotales/vaelrun/releases/download/v0.0.0-alpha.2/vrun-0.0.0-alpha.2-x86_64-unknown-linux-gnu.tar.gz
+https://github.com/neotales/vaelrun/releases/download/v0.0.0-alpha.3/vrun-0.0.0-alpha.3-x86_64-unknown-linux-gnu.tar.gz
 ```
 
 Linux archives target `*-unknown-linux-gnu` and link dynamically against glibc.
@@ -169,7 +169,7 @@ Copy-Item .\target\release\vrun.exe "$env:LOCALAPPDATA\Microsoft\WindowsApps\vru
 
 ## Desktop crate (`vaelrun-ui`)
 
-The repository also contains `vaelrun-ui` (`0.0.0-alpha.2`), an in-repo desktop
+The repository also contains `vaelrun-ui` (`0.0.0-alpha.3`), an in-repo desktop
 task window crate under active development. Release archives contain only
 `vrun`; they do not include `vaelrun-ui`. Building or testing `vaelrun-ui` pulls
 Git dependencies from `anomalyco/rune` and on Linux requires `pkg-config`,
