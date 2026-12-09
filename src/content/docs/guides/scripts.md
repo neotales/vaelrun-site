@@ -35,7 +35,10 @@ The runner supports:
 
 Execution stops at the first top-level statement that returns a non-zero exit code, while `&&` and `||` continue to short-circuit within a single statement.
 
-Semicolons end statements, just like newlines. `echo a; echo b` runs both commands. `&&` and `||` are unchanged. `#` starts a comment; `//` is not a comment.
+Semicolons end statements, just like newlines. `echo a; echo b` runs both commands.
+`&&` and `||` are unchanged. `#` starts a comment. `//` is not a comment.
+
+### Switch and case
 
 ```sh
 switch ($KIND) {
@@ -50,9 +53,22 @@ default:
 }
 ```
 
-`switch` expands the value in parentheses once and compares it to each case as text. It does not use glob matching. A case does not fall through; the next `case` or `default` ends it. `case "a", "b":` matches either value. `fallthrough` continues into the next body and must be last in its case. `break` leaves the switch, then the script continues after it.
-
-`return` leaves the script, like `exit` with no status; `return 2` leaves with status `2`. It does not merely leave the switch. `default` is optional and last. With no match and no default, the switch does nothing and exits `0`.
+- `switch` expands the parenthesized value once.
+- It compares the value to each case as text.
+- It does not use glob matching.
+- `case "a", "b":` matches either value.
+- A case does not fall through.
+- The next `case` or `default` ends the case.
+- `fallthrough` continues into the next body.
+- `fallthrough` must be the last statement in its case.
+- `break` leaves the switch.
+- The script continues after `break`.
+- `return` leaves the script, like `exit` with no status.
+- `return 2` leaves the script with status `2`.
+- `return` does not merely leave the switch.
+- `default` is optional.
+- `default` must be last.
+- No match and no `default` does nothing and exits `0`.
 
 ### What the runner fills in
 
@@ -91,9 +107,7 @@ false || echo or-ok
 mkdir -p build/out
 ```
 
-### Catching a failing exit status
-
-`try` / `catch` handles a bad exit code only. It does not catch a timeout, a bad `cd`, or another hard error; those still stop the file.
+### Try and catch
 
 ```sh
 try {
@@ -102,10 +116,6 @@ try {
     echo "caught $EXIT_CODE"
 }
 ```
-
-A body statement whose final status is non-zero stops the rest of the try body and runs `catch`. `EXIT_CODE` is that status. `false || echo ok` does not enter `catch`, because the statement ends at `0`; `missing-cmd-xyz` returns `127` and does enter `catch`. `exit` still leaves the script. If `catch` exits `0`, later lines in the file still run.
-
-Catch clauses can match specific exit codes:
 
 ```sh
 try {
@@ -119,7 +129,23 @@ try {
 }
 ```
 
-The first matching catch runs. A bare `catch` handles any other bad code and must be last. `catch 0` is not allowed. If nothing matches, the bad status remains. Hard errors and `exit` are still not caught.
+- `try` / `catch` handles a bad exit code only.
+- A body statement ending in a non-zero status stops the rest of the try body.
+- A bad status runs a matching `catch`.
+- `EXIT_CODE` contains the failing status.
+- `false || echo ok` ends with status `0`, so it does not enter `catch`.
+- `missing-cmd-xyz` returns `127`, so it enters `catch`.
+- A timeout is a hard error and is not caught.
+- A bad `cd` is a hard error and is not caught.
+- Other hard errors stop the file.
+- `exit` still leaves the script.
+- If `catch` exits `0`, later file statements run.
+- The first matching `catch` runs.
+- A bare `catch` handles any other bad code.
+- A bare `catch` must be last.
+- `catch 0` is not allowed.
+- If no clause matches, the bad status remains.
+- Hard errors and `exit` are not caught.
 
 ### Missing and unexecutable programs
 
@@ -143,13 +169,56 @@ remain errors and do not continue.
 
 `.vrun` scripts and inline script aliases receive the merged child environment and working directory (`-C`). Commands invoked inside a `.vrun` script or script alias are resolved by `neotales-exec-script` on `PATH` and are exempt from `vrun` `[trust]` checks.
 
-`vrun` sets `VAELRUN_ARCH` for a `.vrun` script; if already set, its value is normalized. If `ARCH` is unset, `vrun` sets it to that normalized value. If `ARCH` is set and `VAELRUN_ARCH` is not, `VAELRUN_ARCH` becomes the normalized `ARCH`, while `ARCH` stays unchanged. If neither is set, both come from the host. Normalization maps `x86_64` and `x64` to `amd64`; `x86`, `i386`, and `i686` to `amd32`; `aarch64` to `arm64`; and `arm` and `armv7` to `arm32`. Any other value is lowercased and kept, so `riscv64` stays `riscv64`. The installers use `ARCH` if set, otherwise `VAELRUN_ARCH`, otherwise the machine; only `amd64` and `arm64` have a release archive.
+### Architecture
 
-For `.vrun` scripts, `vrun` sets the following XDG directories only when each variable is missing or empty. Existing non-empty values are kept, and the directories are not created:
+`vrun` sets `VAELRUN_ARCH` for a `.vrun` script.
+If `VAELRUN_ARCH` is set, it is normalized.
+If `ARCH` is missing or empty, it becomes that value.
+If `ARCH` is set and `VAELRUN_ARCH` is not, `VAELRUN_ARCH` is the normalized `ARCH`.
+In that case, `ARCH` is left unchanged.
+If neither is set, both come from the host.
 
-- **Linux:** `XDG_CONFIG_HOME` defaults to `$HOME/.config`, `XDG_DATA_HOME` to `$HOME/.local/share`, `XDG_STATE_HOME` to `$HOME/.local/state`, and `XDG_CACHE_HOME` to `$HOME/.cache`. `XDG_CONFIG_DIRS` defaults to `/etc/xdg`, and `XDG_DATA_DIRS` to `/usr/local/share:/usr/share`. `XDG_RUNTIME_DIR` defaults to `/run/user/$UID` only when `UID` is set.
-- **macOS:** config, data, and state default to `$HOME/Library/Application Support`; cache defaults to `$HOME/Library/Caches`. `XDG_RUNTIME_DIR` uses `TMPDIR`, or `/tmp` when `TMPDIR` is unavailable.
-- **Windows:** config defaults to `%APPDATA%`; data, state, and cache default to `%LOCALAPPDATA%`. `XDG_RUNTIME_DIR` uses `TEMP`.
+Architecture names are matched without regard to case:
+
+| Input                                                         | VAELRUN_ARCH |
+|---------------------------------------------------------------|--------------|
+| `amd64`, `x86_64`, `x64`                                      | `amd64`      |
+| `amd32`, `x86`, `i386`, `i486`, `i586`, `i686`, `ia32`        | `amd32`      |
+| `arm64`, `aarch64`, `arm64ec`                                 | `arm64`      |
+| `arm32`, `arm`, `armv6`, `armv6l`, `armv7`, `armv7l`, `armhf` | `arm32`      |
+
+Any other value is lowercased and kept, so `riscv64` stays `riscv64`.
+Installers use `ARCH` when set, otherwise `VAELRUN_ARCH`, otherwise the machine.
+`amd64` selects the `x86_64` archive.
+`arm64` selects the `aarch64` archive.
+`amd32`, `arm32`, and any other name fail as an unsupported platform.
+
+```sh
+# ./scripts/arch.vrun
+echo "$VAELRUN_ARCH"
+echo "$ARCH"
+```
+
+### XDG directories
+
+For `.vrun` scripts, `vrun` sets these variables only when they are missing or empty.
+A set value is kept.
+The directories are not created.
+Defaults use the host operating system, not a forced `VAELRUN_OS`.
+Home is `HOME`, or `USERPROFILE` when `HOME` is missing.
+If neither home variable is set, defaults that need a home are skipped.
+
+| Variable          | Linux                                   | macOS                               | Windows                                             |
+|-------------------|-----------------------------------------|-------------------------------------|-----------------------------------------------------|
+| `XDG_CONFIG_HOME` | `$HOME/.config`                         | `$HOME/Library/Application Support` | `%APPDATA%`, or `$HOME\AppData\Roaming`             |
+| `XDG_DATA_HOME`   | `$HOME/.local/share`                    | `$HOME/Library/Application Support` | `%LOCALAPPDATA%`, or `$HOME\AppData\Local`          |
+| `XDG_STATE_HOME`  | `$HOME/.local/state`                    | `$HOME/Library/Application Support` | `%LOCALAPPDATA%`, or `$HOME\AppData\Local`          |
+| `XDG_CACHE_HOME`  | `$HOME/.cache`                          | `$HOME/Library/Caches`              | `%LOCALAPPDATA%`, or `$HOME\AppData\Local`          |
+| `XDG_CONFIG_DIRS` | `/etc/xdg`                              | `/Library/Application Support`      | `%PROGRAMDATA%`, or `C:\ProgramData`                |
+| `XDG_DATA_DIRS`   | `/usr/local/share:/usr/share`           | `/Library/Application Support`      | `%PROGRAMDATA%`, or `C:\ProgramData`                |
+| `XDG_RUNTIME_DIR` | `/run/user/$UID` only when `UID` is set | `TMPDIR`, or `/tmp`                 | `TEMP`, then `TMP`, then `$HOME\AppData\Local\Temp` |
+
+`XDG_CURRENT_DESKTOP` and `XDG_SESSION_TYPE` are not set.
 
 When you pass `--sudo` to a `.vrun` script or script alias, `vrun` checks `sudo` against [Trust](/guides/trust/) once before execution starts (refusing a `PATH`-only `sudo` with exit `126`) rather than prefixing `sudo` onto each pipeline stage.
 
@@ -157,17 +226,17 @@ When you pass `--sudo` to a `.vrun` script or script alias, `vrun` checks `sudo`
 
 For 35 other suffixes, `vrun` selects a host runtime through `neotales-run-script` (`0.0.0-alpha.5`), or through its own VaelJS registration, and checks that resolved runtime against [Trust](/guides/trust/) before spawning:
 
-| Category | Suffixes | Host runtime and preference |
-| --- | --- | --- |
-| Shell | `.sh`, `.zsh`, `.fish`, `.bat`, `.cmd` | `.sh` prefers `bash` then `sh`; `.zsh` uses `zsh`; `.fish` uses `fish`; `.bat` and `.cmd` use `cmd.exe` |
-| JavaScript and TypeScript | `.ts`, `.tsx`, `.js`, `.mjs`, `.cjs` | `.ts` and `.tsx` use `bun`; `.js`, `.mjs`, and `.cjs` prefer `bun` then `node` |
-| VaelJS | `.vjs`, `.vts` | Prefers `vjs` then `vjs-lite` when that file is on disk |
-| Python | `.py` | Prefers `python` then `uv` |
-| PowerShell | `.ps1` | Prefers `pwsh` then `powershell` (passes `-NoLogo` and `-File` only, never `-ExecutionPolicy` or `-NoProfile`) |
-| .NET | `.cs`, `.csx`, `.dll`, `.csproj`, `.fsproj`, `.vbproj` | Runs with `dotnet` |
-| Nushell | `.nu` | Runs with `nu` (Nushell) |
-| Systems and JVM | `.go`, `.dart`, `.groovy` | Runs with `go`, `dart`, and `groovy` |
-| Scripting and scientific | `.rb`, `.exs`, `.lua`, `.php`, `.tcl`, `.awk`, `.jl`, `.pl`, `.rkt`, `.r` | Runs with `ruby`, `elixir`, `lua`, `php`, `tclsh`, `awk`, `julia`, `perl`, `racket`, and `Rscript` |
+| Category                  | Suffixes                                                                  | Host runtime and preference                                                                                    |
+|---------------------------|---------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------|
+| Shell                     | `.sh`, `.zsh`, `.fish`, `.bat`, `.cmd`                                    | `.sh` prefers `bash` then `sh`; `.zsh` uses `zsh`; `.fish` uses `fish`; `.bat` and `.cmd` use `cmd.exe`        |
+| JavaScript and TypeScript | `.ts`, `.tsx`, `.js`, `.mjs`, `.cjs`                                      | `.ts` and `.tsx` use `bun`; `.js`, `.mjs`, and `.cjs` prefer `bun` then `node`                                 |
+| VaelJS                    | `.vjs`, `.vts`                                                            | Prefers `vjs` then `vjs-lite` when that file is on disk                                                        |
+| Python                    | `.py`                                                                     | Prefers `python` then `uv`                                                                                     |
+| PowerShell                | `.ps1`                                                                    | Prefers `pwsh` then `powershell` (passes `-NoLogo` and `-File` only, never `-ExecutionPolicy` or `-NoProfile`) |
+| .NET                      | `.cs`, `.csx`, `.dll`, `.csproj`, `.fsproj`, `.vbproj`                    | Runs with `dotnet`                                                                                             |
+| Nushell                   | `.nu`                                                                     | Runs with `nu` (Nushell)                                                                                       |
+| Systems and JVM           | `.go`, `.dart`, `.groovy`                                                 | Runs with `go`, `dart`, and `groovy`                                                                           |
+| Scripting and scientific  | `.rb`, `.exs`, `.lua`, `.php`, `.tcl`, `.awk`, `.jl`, `.pl`, `.rkt`, `.r` | Runs with `ruby`, `elixir`, `lua`, `php`, `tclsh`, `awk`, `julia`, `perl`, `racket`, and `Rscript`             |
 
 An `[extensions]` entry in [Config](/guides/config/) replaces the built-in executor for that suffix. A `#!` [shebang](/guides/shebang/) wins over both.
 

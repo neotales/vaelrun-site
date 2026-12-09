@@ -53,10 +53,10 @@ vrun --version
 
 Both installers read two environment variables.
 
-| Variable | Effect |
-| --- | --- |
-| `VAELRUN_VERSION` | Release to install. Accepts `0.0.0-alpha.2` or `v0.0.0-alpha.2`. Defaults to the newest release in [`latest.txt`](https://vaelrun.dev/latest.txt). |
-| `VAELRUN_INSTALL_DIR` | Directory that receives `vrun` (`vrun.exe` on Windows). Defaults to `~/.vaelrun/bin`. |
+| Variable              | Effect                                                                                                                                             |
+|-----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
+| `VAELRUN_VERSION`     | Release to install. Accepts `0.0.0-alpha.2` or `v0.0.0-alpha.2`. Defaults to the newest release in [`latest.txt`](https://vaelrun.dev/latest.txt). |
+| `VAELRUN_INSTALL_DIR` | Directory that receives `vrun` (`vrun.exe` on Windows). Defaults to `~/.vaelrun/bin`.                                                              |
 
 ```sh
 curl -fsSL https://vaelrun.dev/install.sh | VAELRUN_VERSION=v0.0.0-alpha.2 VAELRUN_INSTALL_DIR="$HOME/.local/bin" bash
@@ -72,16 +72,33 @@ irm https://vaelrun.dev/install.ps1 | iex
 
 The installer maps the host operating system and CPU to one of six release
 archives. An unknown pair fails with the pair in the message instead of guessing.
-It uses `ARCH` when set, otherwise `VAELRUN_ARCH`, otherwise the machine.
+### Architecture selection
 
-| Target triple | Archive |
-| --- | --- |
-| `x86_64-unknown-linux-gnu` | `vrun-<version>-x86_64-unknown-linux-gnu.tar.gz` |
+The installer uses `ARCH` when it is set, otherwise `VAELRUN_ARCH`, otherwise the machine.
+`amd64` selects the `x86_64` archive.
+`arm64` selects the `aarch64` archive.
+`amd32`, `arm32`, and any other name fail.
+
+Architecture aliases are case-insensitive:
+
+| Input                                                         | Normalized value |
+|---------------------------------------------------------------|------------------|
+| `amd64`, `x86_64`, `x64`                                      | `amd64`          |
+| `amd32`, `x86`, `i386`, `i486`, `i586`, `i686`, `ia32`        | `amd32`          |
+| `arm64`, `aarch64`, `arm64ec`                                 | `arm64`          |
+| `arm32`, `arm`, `armv6`, `armv6l`, `armv7`, `armv7l`, `armhf` | `arm32`          |
+
+Any other value is lowercased and kept.
+`riscv64` stays `riscv64`.
+
+| Target triple               | Archive                                           |
+|-----------------------------|---------------------------------------------------|
+| `x86_64-unknown-linux-gnu`  | `vrun-<version>-x86_64-unknown-linux-gnu.tar.gz`  |
 | `aarch64-unknown-linux-gnu` | `vrun-<version>-aarch64-unknown-linux-gnu.tar.gz` |
-| `x86_64-apple-darwin` | `vrun-<version>-x86_64-apple-darwin.tar.gz` |
-| `aarch64-apple-darwin` | `vrun-<version>-aarch64-apple-darwin.tar.gz` |
-| `x86_64-pc-windows-msvc` | `vrun-<version>-x86_64-pc-windows-msvc.zip` |
-| `aarch64-pc-windows-msvc` | `vrun-<version>-aarch64-pc-windows-msvc.zip` |
+| `x86_64-apple-darwin`       | `vrun-<version>-x86_64-apple-darwin.tar.gz`       |
+| `aarch64-apple-darwin`      | `vrun-<version>-aarch64-apple-darwin.tar.gz`      |
+| `x86_64-pc-windows-msvc`    | `vrun-<version>-x86_64-pc-windows-msvc.zip`       |
+| `aarch64-pc-windows-msvc`   | `vrun-<version>-aarch64-pc-windows-msvc.zip`      |
 
 Releases live at
 `https://github.com/neotales/vaelrun/releases/download/v<version>/`. For

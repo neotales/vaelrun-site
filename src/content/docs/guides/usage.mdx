@@ -19,9 +19,16 @@ Relative paths given to `-e`, `--env-file`, and bare `.env` tokens resolve left-
 
 ## Run a script from stdin
 
-`vrun -` reads a script from stdin; arguments after `-` are the script arguments. A pipe with no command does the same when stdin is not a terminal. With a terminal and no command, `vrun` prints usage and does not wait.
-
-If the input starts with `#!`, that interpreter runs the script. `#!/usr/bin/env vrun` does not spawn `vrun` again; it runs as a `.vrun` script. Without a shebang, the input is a `.vrun` script. `--detach` cannot be used with stdin.
+- `vrun -` reads a script from stdin.
+- Arguments after `-` become the script arguments.
+- A pipe with no command reads a script from stdin when stdin is not a terminal.
+- A terminal with no command prints usage.
+- A terminal with no command does not wait for input.
+- If the input starts with `#!`, that interpreter runs the script.
+- `#!/usr/bin/env vrun` runs as a `.vrun` script.
+- That shebang does not spawn `vrun` again.
+- Input without a shebang runs as a `.vrun` script.
+- `--detach` cannot be used with stdin.
 
 ```sh
 echo 'echo from-stdin' | vrun
@@ -80,29 +87,29 @@ vrun ./.env ./app.exe
 
 `vrun` parses flags only before the command token. Everything after the command token is forwarded to the target as its own arguments.
 
-| Flag | Behavior |
-| --- | --- |
-| `-e`, `--edit <path>` | Opens `<path>` in `$VISUAL`, `$EDITOR`, `vi` on Unix, or `notepad` on Windows. Cannot be combined with a command (exits `2`), ignores `--detach` and `--sudo`, and allows `PATH` hits past strict trust. |
-| `--env-file <path>` | Loads a dotenv file regardless of filename. Exits `1` if the file cannot be read or parsed. |
-| `-C`, `--chdir <dir>` | Updates the working directory left-to-right for later relative flag paths and sets the child working directory. |
-| `-u`, `--unset <NAME>` | Removes `NAME` from the child environment. |
-| `--trust`, `--no-trust` | Overrides `[trust] mode` for this invocation. See [Trust](/guides/trust/). |
-| `--detach` | Starts the process detached in the background and exits `0` without waiting. |
-| `--sudo` | Prefixes `sudo` onto the resolved argv after trust checks pass. |
-| `--` | Ends `vrun` option parsing and forces execution mode (`run`) on the remaining arguments. `vrun -- ./doc.pdf` refuses with exit `126` instead of opening the PDF. |
-| `-h`, `--help` | Prints help including `vaelrun`, the version, and the invoked executable name when placed before the command. |
-| `--version` | Prints the `vaelrun` version and exits `0`. |
+| Flag                    | Behavior                                                                                                                                                                                                 |
+|-------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `-e`, `--edit <path>`   | Opens `<path>` in `$VISUAL`, `$EDITOR`, `vi` on Unix, or `notepad` on Windows. Cannot be combined with a command (exits `2`), ignores `--detach` and `--sudo`, and allows `PATH` hits past strict trust. |
+| `--env-file <path>`     | Loads a dotenv file regardless of filename. Exits `1` if the file cannot be read or parsed.                                                                                                              |
+| `-C`, `--chdir <dir>`   | Updates the working directory left-to-right for later relative flag paths and sets the child working directory.                                                                                          |
+| `-u`, `--unset <NAME>`  | Removes `NAME` from the child environment.                                                                                                                                                               |
+| `--trust`, `--no-trust` | Overrides `[trust] mode` for this invocation. See [Trust](/guides/trust/).                                                                                                                               |
+| `--detach`              | Starts the process detached in the background and exits `0` without waiting.                                                                                                                             |
+| `--sudo`                | Prefixes `sudo` onto the resolved argv after trust checks pass.                                                                                                                                          |
+| `--`                    | Ends `vrun` option parsing and forces execution mode (`run`) on the remaining arguments. `vrun -- ./doc.pdf` refuses with exit `126` instead of opening the PDF.                                         |
+| `-h`, `--help`          | Prints help including `vaelrun`, the version, and the invoked executable name when placed before the command.                                                                                            |
+| `--version`             | Prints the `vaelrun` version and exits `0`.                                                                                                                                                              |
 
 ## Subcommands
 
 When `open`, `start`, `run`, or `complete` appears as the first command token (without `--` forcing execution mode), `vrun` handles it as a subcommand:
 
-| Subcommand | Arguments | Behavior |
-| --- | --- | --- |
-| `open <target>` | Exactly 1 target (extra args exit `2`) | Opens `<target>` with the platform opener (`xdg-open`, `open`, `wslview` or `explorer.exe` on WSL, or `ShellExecuteW` on Windows), respecting `--detach`. |
-| `start <command> [args]...` | Command plus optional args | Dispatches `<command>` with `--detach` enabled. On macOS, searches `<cwd>`, `/Applications`, and `~/Applications` for `.app` bundles and launches them with `open -n`. |
-| `run <command> [args]...` | Command plus optional args | Forces execution mode and skips the platform document opener, failing with exit `126` on non-executable files. |
-| `complete <shell>` | `bash`, `zsh`, `fish`, or `pwsh` | Prints a shell completion script to stdout. |
+| Subcommand                  | Arguments                              | Behavior                                                                                                                                                               |
+|-----------------------------|----------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `open <target>`             | Exactly 1 target (extra args exit `2`) | Opens `<target>` with the platform opener (`xdg-open`, `open`, `wslview` or `explorer.exe` on WSL, or `ShellExecuteW` on Windows), respecting `--detach`.              |
+| `start <command> [args]...` | Command plus optional args             | Dispatches `<command>` with `--detach` enabled. On macOS, searches `<cwd>`, `/Applications`, and `~/Applications` for `.app` bundles and launches them with `open -n`. |
+| `run <command> [args]...`   | Command plus optional args             | Forces execution mode and skips the platform document opener, failing with exit `126` on non-executable files.                                                         |
+| `complete <shell>`          | `bash`, `zsh`, `fish`, or `pwsh`       | Prints a shell completion script to stdout.                                                                                                                            |
 
 ## Dispatch order
 
@@ -121,15 +128,15 @@ When resolving the command token, `vrun` follows the first matching rule:
 
 ## Exit codes
 
-| Code | Meaning |
-| --- | --- |
-| `0` | The command succeeded, or a detached launch spawned in the background. |
-| Child status | When waiting on a child process, `vrun` returns the child's exit code. |
-| `128 + signal` | On Unix, when a waited child terminates from a signal, `vrun` returns `128` plus the signal number. |
-| `1` | Configuration parse error, script failure, secrets injector failure, disabled URL opening, or I/O error. |
-| `2` | Invalid command-line usage, unknown flag, or wrong subcommand argument count. |
-| `126` | [Trust](/guides/trust/) refused a `PATH`-only program, or the target file cannot be executed. |
-| `127` | The command, target file, or interpreter could not be found. |
+| Code           | Meaning                                                                                                  |
+|----------------|----------------------------------------------------------------------------------------------------------|
+| `0`            | The command succeeded, or a detached launch spawned in the background.                                   |
+| Child status   | When waiting on a child process, `vrun` returns the child's exit code.                                   |
+| `128 + signal` | On Unix, when a waited child terminates from a signal, `vrun` returns `128` plus the signal number.      |
+| `1`            | Configuration parse error, script failure, secrets injector failure, disabled URL opening, or I/O error. |
+| `2`            | Invalid command-line usage, unknown flag, or wrong subcommand argument count.                            |
+| `126`          | [Trust](/guides/trust/) refused a `PATH`-only program, or the target file cannot be executed.            |
+| `127`          | The command, target file, or interpreter could not be found.                                             |
 
 ### What the code means
 
