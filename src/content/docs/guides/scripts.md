@@ -94,7 +94,7 @@ The first `echo` prints `hello`. The second prints `scoped`. The third prints `h
 - `print` supports `-n`, `-r`, and `--`.
 - `printf` repeats a format and accepts the usual `%s`, `%d`, `%x`, and `%f` conversions.
 - `cat` reads files, `-`, and a pipe. It supports `-n`, `-b`, `-s`, and `-E`.
-- `which` searches the script `PATH`. On Windows it also honors `PATHEXT`. `-a` lists every match. `-s` stays quiet. A miss exits `1`.
+- `which` searches the script `PATH`. On Windows it also honors `PATHEXT`. `-a` lists every match. A normal miss writes `which: no NAME in (PATH)` to stderr and exits `1`. `-s` writes nothing.
 
 `true` and `false` always run inside the script, like `cd` and `export`; a program of the same name on `PATH` does not replace them. Extra arguments are ignored. `true` exits `0`; `false` exits `1`.
 
