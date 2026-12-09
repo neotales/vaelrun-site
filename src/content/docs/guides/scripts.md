@@ -29,10 +29,38 @@ The runner supports:
 - Conditions: `true`, `false`, `-e`, `-f`, `-d`, `-z`, `-n`, comparisons, `!`, `&&`, and `||`
 - Command substitution (`$( ... )`)
 - Redirections (`>`, `>>`, `2>`, `2>>`, `<`, and `<(command)`)
-- Builtins: `export`, `unset`, `dotenv`, `cd`, `pwd`, `pushd`, `popd`, and `exit`
-- Fallbacks for `echo`, `cat`, `print`, `printf`, and `which` when those binaries are absent from `PATH`
+- Builtins that always run inside the script, even if a program of the same name is on `PATH`: `export`, `unset`, `dotenv`, `cd`, `pwd`, `cwd`, `pushd`, `popd`, and `exit`
+- Fallbacks for `echo`, `cat`, `print`, `printf`, and `which` when those names are absent from the script `PATH`
 
 Execution stops at the first top-level statement that returns a non-zero exit code, while `&&` and `||` continue to short-circuit within a single statement.
+
+### What the runner fills in
+
+A `.vrun` file does not need a system shell, and it does not need `echo` or `which` to be installed. The runner fills those gaps so the same file works on Linux, macOS, and Windows.
+
+`export NAME=value` sets a variable for later lines in that file. `$NAME` and `$(...)` expand in the value. A line that is only `NAME=value` does the same. `NAME=value command` sets the variable for that command only. `unset NAME` removes it. On Windows, those names match without regard to case. `dotenv ./file.env` loads a dotenv file into the script environment. None of this changes the shell that started `vrun`.
+
+```sh
+# ./scripts/myscript.vrun
+export GREETING="hello"
+echo "$GREETING"
+NAME=scoped echo "$NAME"
+echo "$NAME"
+```
+
+The first `echo` prints `hello`. The second prints `scoped`. The third prints `hello` again, because the scoped assignment did not stick.
+
+`cd` changes the script directory and updates `PWD` and `OLDPWD`. With no argument it uses `HOME`, or `USERPROFILE` on Windows. `cd -` returns to `OLDPWD`. `pwd` and `cwd` print the script directory. `pushd` and `popd` keep a directory stack for that script, including inside `( ... )` groups.
+
+`echo`, `print`, `printf`, `cat`, and `which` run the program on `PATH` when one exists. When it does not, the runner uses its own copy:
+
+- `echo` supports `-n`, `-e`, and `-E`.
+- `print` supports `-n`, `-r`, and `--`.
+- `printf` repeats a format and accepts the usual `%s`, `%d`, `%x`, and `%f` conversions.
+- `cat` reads files, `-`, and a pipe. It supports `-n`, `-b`, `-s`, and `-E`.
+- `which` searches the script `PATH`. On Windows it also honors `PATHEXT`. `-a` lists every match. `-s` stays quiet. A miss exits `1`.
+
+`true` and `false` are not filled in. Use `if -f`, `if -d`, or `exit`.
 
 ### Missing and unexecutable programs
 
