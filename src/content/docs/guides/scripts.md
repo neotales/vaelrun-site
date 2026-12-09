@@ -17,7 +17,7 @@ vrun ./scripts/build.vrun
 
 ## A `.vrun` file is not a shell
 
-`vrun` strips a leading `#!` line if present and passes the remaining source directly to `neotales-exec-script` (`0.0.0-alpha.5`). Because `vrun` executes the script in-process rather than spawning the `#!` interpreter, `#!/usr/bin/env vrun` works on Unix without infinite recursion.
+`vrun` strips a leading `#!` line if present and passes the remaining source directly to `neotales-exec-script` (`0.0.0-alpha.6`). Because `vrun` executes the script in-process rather than spawning the `#!` interpreter, `#!/usr/bin/env vrun` works on Unix without infinite recursion.
 
 Template interpolation is disabled inside `.vrun` scripts, so `{{ }}` stays literal and `if` / `elseif` / `else` blocks are native script syntax.
 
@@ -224,7 +224,7 @@ When you pass `--sudo` to a `.vrun` script or script alias, `vrun` checks `sudo`
 
 ## Built-in file runners
 
-For 35 other suffixes, `vrun` selects a host runtime through `neotales-run-script` (`0.0.0-alpha.5`), or through its own VaelJS registration, and checks that resolved runtime against [Trust](/guides/trust/) before spawning:
+For 35 other suffixes, `vrun` selects a host runtime through `neotales-run-script` (`0.0.0-alpha.6`), or through its own VaelJS registration, and checks that resolved runtime against [Trust](/guides/trust/) before spawning:
 
 | Category                  | Suffixes                                                                  | Host runtime and preference                                                                                    |
 |---------------------------|---------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------|
