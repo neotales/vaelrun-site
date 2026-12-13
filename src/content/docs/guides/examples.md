@@ -124,16 +124,24 @@ vrun ./scripts/pick.vrun
 
 ## Branch on the host operating system
 
-`vrun` sets `VAELRUN_OS` for every `.vrun` file and inline script alias, so one script can branch on the platform. Compare `VAELRUN_OS` in `if` / `else if` / `else`:
+`neotales-exec-script` (`0.1.0`) provides five immutable, script-only runtime facts directly in every `.vrun` script. They are read-only: they cannot be assigned, exported, unset, loaded via `dotenv`, assigned via `:=`, or used as a `for` loop variable, and they are not copied to child process environments.
+
+| Builtin            | Value                                                                |
+|--------------------|----------------------------------------------------------------------|
+| `$VAEL_OS`         | Target OS: `linux`, `macos`, `windows`, etc. (`macos`, not `darwin`) |
+| `$VAEL_ARCH`       | Target architecture: `x86_64`, `aarch64`, etc.                       |
+| `$VAEL_OS_FAMILY`  | `unix` or `windows`                                                  |
+| `$VAEL_EXE_SUFFIX` | `.exe` on Windows, empty on Unix                                     |
+| `$VAEL_PATH_SEP`   | `\` on Windows, `/` on Unix                                          |
 
 ```sh
 # ./scripts/os.vrun
-if "$VAELRUN_OS" == "windows" {
-    echo windows
-} else if "$VAELRUN_OS" == "darwin" {
-    echo darwin
-} else {
-    echo linux
+if "$VAEL_OS" == "windows" {
+    echo "windows$VAEL_EXE_SUFFIX"
+} else if "$VAEL_OS" == "macos" {
+    echo macos
+} else if "$VAEL_OS_FAMILY" == "unix" {
+    echo "$VAEL_OS $VAEL_ARCH"
 }
 ```
 
@@ -141,44 +149,103 @@ if "$VAELRUN_OS" == "windows" {
 vrun ./scripts/os.vrun
 ```
 
-The generated value is the host's `std::env::consts::OS` name, with Apple's `macos` reported as `darwin`. On the common hosts that is `windows`, `darwin`, `linux`, `freebsd`, `netbsd`, `openbsd`, `dragonfly`, `android`, or `ios`, and every other Rust target string — `solaris`, `illumos`, `aix`, `hurd`, `haiku`, `redox`, `fuchsia`, `vxworks`, `espidf`, `horizon`, `vita`, `emscripten`, `wasi`, `hermit`, `cuda`, `none` — is passed through unchanged. A custom or future Rust target still works because `vrun` never substitutes `linux` for a name it does not know.
+> **NOTE:** Migration: `vrun` no longer injects `VAELRUN_OS` or `VAELRUN_ARCH` (or synthesizes `OS` / `ARCH`) into `.vrun` scripts, because `$VAEL_OS`, `$VAEL_ARCH`, and `$VAEL_OS_FAMILY` are built in. Replace `$VAELRUN_OS` with `$VAEL_OS` (note `macos`, not `darwin`) and `$VAELRUN_ARCH` with `$VAEL_ARCH`. Installer architecture selection is unchanged; see [Install](/guides/install/). See [Scripts](/guides/scripts/) for XDG directory defaults.
 
-A `VAELRUN_OS` already present in the environment is kept exactly, so you can force a branch while testing.
+Go templates (`gotmpl`) and Sprig functions were removed in `neotales-exec-script 0.1.0`: `.vrun` now has native loops, conditionals, `switch`, `try` / `catch`, checked arithmetic, parameter defaults (`${V:-fallback}`, `${V:=fallback}`, `${V:?msg}`), and the `$VAEL_*` builtins above, so no separate template pass is needed. `{{ }}` is ordinary literal text.
 
-`vrun` also sets `OS` only when it is absent, to the same host name. An `OS` the system or the user already set is left alone: its spelling and value are not rewritten, and `VAELRUN_OS` remains the normalized name to compare. The known aliases are normalized — `Windows_NT` and `win32` become `windows`, and `Darwin`, `macos`, `mac`, and `osx` become `darwin` — while any other existing `OS` value is lowercased and used as given.
-
-## Read the normalized architecture
-
-- `vrun` sets `VAELRUN_ARCH` for a `.vrun` script.
-- If `VAELRUN_ARCH` is set, it is normalized.
-- If `ARCH` is missing or empty, it becomes that normalized value.
-- If `ARCH` is set and `VAELRUN_ARCH` is not, `VAELRUN_ARCH` is the normalized `ARCH`.
-- In that case, `ARCH` stays unchanged.
-- If neither variable is set, both come from the host.
-
-Names are matched without regard to case:
-
-| Input                                                         | VAELRUN_ARCH |
-|---------------------------------------------------------------|--------------|
-| `amd64`, `x86_64`, `x64`                                      | `amd64`      |
-| `amd32`, `x86`, `i386`, `i486`, `i586`, `i686`, `ia32`        | `amd32`      |
-| `arm64`, `aarch64`, `arm64ec`                                 | `arm64`      |
-| `arm32`, `arm`, `armv6`, `armv6l`, `armv7`, `armv7l`, `armhf` | `arm32`      |
-
-Any other value is lowercased and kept.
-`riscv64` stays `riscv64`.
+## Loop over arguments, a range, lines, and files
 
 ```sh
-# ./scripts/arch.vrun
-echo "$VAELRUN_ARCH"
-echo "$ARCH"
+# ./scripts/each.vrun
+for ARG in "$@" {
+    echo "arg: $ARG"
+}
+
+for N in 1..4 {
+    echo "n=$N"
+}
+
+for N in 1..=3 {
+    echo "n=$N"
+}
+
+for LINE in lines < ./names.txt {
+    echo "line: $LINE"
+}
+
+for FILE in glob "src/*.txt" {
+    echo "file: $FILE"
+}
 ```
 
-- Installers use `ARCH` when set, otherwise `VAELRUN_ARCH`, otherwise the machine.
-- `amd64` selects the `x86_64` archive.
-- `arm64` selects the `aarch64` archive.
-- `amd32`, `arm32`, and any other name fail as unsupported.
-See [Scripts](/guides/scripts/) for XDG directory defaults.
+```sh
+vrun ./scripts/each.vrun alpha "b c"
+```
+
+- `"$@"` preserves argument boundaries, empty strings, and whitespace; `$#` is the argument count and `$1` .. `$N` are individual arguments. `shift [N]` drops leading arguments (default `1`).
+- `1..4` excludes the end; `1..=3` includes it.
+- `lines < FILE` (or `lines $(...)`) strips a trailing CR and preserves interior empty lines. `glob "PATTERN"` is relative to the script working directory, matches `*` and `?` per path component, returns UTF-8 names sorted by bytes, skips dotfiles, rejects `**`, absolute patterns, and `..`, and does not follow directory symlinks.
+- `.vrun` has no bash-style mutable array variables (`arr=(...)`); use `"$@"`, word lists, or `lines` / `glob` in `for` loops.
+- `while CONDITION { ... }` reevaluates its condition each iteration. `break` and `continue` work as in other shells, and the loop variable's previous binding is restored on exit.
+- Limits: 100,000 loop-body entries and a 5-minute timeout by default.
+
+## Arithmetic and parameter defaults
+
+```sh
+# ./scripts/calc.vrun
+echo $(( $# * 2 + 1 ))
+echo "${NAME:-anon}"
+echo "${NAME:=anon}"
+echo "$$NAME"
+missing-cmd-xyz || echo "handled"
+! false && echo negated-ok
+```
+
+- `$(( ... ))` is checked 64-bit integer arithmetic (`+`, `-`, `*`, `/`, `%`, unary `+` / `-`, parentheses, `$VAR`, `$1`, `$#`); overflow, division by zero, and non-numeric operands are errors.
+- `${V:-fallback}` uses the fallback when `V` is missing or empty (also spelled `${V:fallback}`); `${V:=fallback}` also assigns it; `${V:?msg}` errors when `V` is missing or empty. `$$` is a literal `$`.
+- `!` negates a completed pipeline status. `set -e` / `set +e` toggles fail-fast. Tests include `-s`, `-L`, and `-x` alongside `-e`, `-f`, `-d`, `-z`, and `-n`, plus numeric comparisons.
+
+## Redirect output, input, and errors
+
+```sh
+# ./scripts/log.vrun
+cmd >build.log 2>&1
+cmd 2>&1 >build.log
+echo done &>>build.log
+cat <<< "hello $VAEL_OS"
+cat <<EOF
+os=$VAEL_OS arch=$VAEL_ARCH
+EOF
+cat <<'EOF'
+os=$VAEL_OS arch=$VAEL_ARCH
+EOF
+diff ./expected.txt < ( ./actual )
+cmd >/dev/null 2>/dev/null
+```
+
+- Redirections apply in source order: `>build.log 2>&1` joins both streams in the file; `2>&1 >build.log` leaves stderr on the original stdout route.
+- `<<< WORD` feeds a here-string. `<<EOF` expands its body; `<<'EOF'` keeps it literal. `< ( SCRIPT )` feeds process-substitution stdout as stdin. `/dev/null` discards output portably on every platform.
+- Full form list: `>`, `>>`, `2>`, `2>>`, `<`, `2>&1`, `1>&2`, `&>`, `&>>`, `<<< WORD`, `<<EOF` / `<<'EOF'`, `< ( SCRIPT )`. See [Scripts](/guides/scripts/).
+
+## Use the portable fallback utilities
+
+When a name is not on the script `PATH`, the runner provides `sleep`, `rm`, `cp`, `mv`, and `touch` (alongside `echo`, `print`, `printf`, `cat`, `which`, and `mkdir`):
+
+```sh
+# ./scripts/files.vrun
+mkdir -p build/out
+cp src/main.txt build/out/
+mv build/out/main.txt build/out/app.txt
+touch build/out/app.txt
+sleep 250ms
+rm build/out/app.txt
+rm -rf build/out
+```
+
+- `sleep` takes one nonnegative decimal seconds operand, or an integral `ms` operand.
+- `rm` supports `-r` / `-R`, `-f`, and `-rf`; it refuses the filesystem root and does not traverse symlinks.
+- `cp` supports `-r` / `-R` and does not traverse symlinks or copy a file onto itself; `mv` supports `-f` to replace a non-directory entry; `touch` creates or updates modification time without truncating, and rejects symlinks.
+- Every stage of a multi-stage pipeline runs in an isolated scope, so move `cd`, `export`, `set`, and `shift` out of a pipeline when the parent script state must change.
 
 ## Run a file through `#!/usr/bin/env`
 

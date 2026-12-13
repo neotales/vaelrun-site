@@ -17,23 +17,60 @@ vrun ./scripts/build.vrun
 
 ## A `.vrun` file is not a shell
 
-`vrun` strips a leading `#!` line if present and passes the remaining source directly to `neotales-exec-script` (`0.0.0-alpha.6`). Because `vrun` executes the script in-process rather than spawning the `#!` interpreter, `#!/usr/bin/env vrun` works on Unix without infinite recursion.
+`vrun` strips a leading `#!` line if present and passes the remaining source directly to `neotales-exec-script` (`0.1.0`). Because `vrun` executes the script in-process rather than spawning the `#!` interpreter, `#!/usr/bin/env vrun` works on Unix without infinite recursion.
 
-Template interpolation is disabled inside `.vrun` scripts, so `{{ }}` stays literal and `if` / `elseif` / `else` blocks are native script syntax.
+## Go templates removed
 
-The runner supports:
+Go templates (`gotmpl`) and Sprig functions were removed in `neotales-exec-script 0.1.0`. A separate template pass is no longer needed: `.vrun` has native loops, conditionals, `switch`, `try` / `catch`, checked arithmetic, parameter defaults (`${V:-fallback}`, `${V:=fallback}`, `${V:?msg}`), and `$VAEL_*` runtime facts (below). `{{ }}` is ordinary literal text in a `.vrun` script.
 
-- Pipelines (`|`) and short-circuit `&&` / `||`
+## Runtime facts (`$VAEL_*`)
+
+`neotales-exec-script 0.1.0` provides five immutable, script-only runtime facts directly:
+
+| Builtin            | Value                                                                |
+|--------------------|----------------------------------------------------------------------|
+| `$VAEL_OS`         | Target OS: `linux`, `macos`, `windows`, etc. (`macos`, not `darwin`) |
+| `$VAEL_ARCH`       | Target architecture: `x86_64`, `aarch64`, etc.                       |
+| `$VAEL_OS_FAMILY`  | `unix` or `windows`                                                  |
+| `$VAEL_EXE_SUFFIX` | `.exe` on Windows, empty on Unix                                     |
+| `$VAEL_PATH_SEP`   | `\` on Windows, `/` on Unix                                          |
+
+- They are read-only and script-only.
+- They cannot be assigned, exported, unset, or loaded via `dotenv`.
+- They cannot be assigned via `:=`, or used as a `for` loop variable.
+- They are not copied to child process environments.
+
+```sh
+# ./scripts/os.vrun
+if "$VAEL_OS" == "windows" {
+    echo "windows$VAEL_EXE_SUFFIX"
+} else if "$VAEL_OS" == "macos" {
+    echo macos
+} else {
+    echo "$VAEL_OS"
+}
+```
+
+> **NOTE:** Migration: `vrun` no longer injects `VAELRUN_OS` or `VAELRUN_ARCH` (or synthesizes `OS` / `ARCH`) into `.vrun` scripts, because `$VAEL_OS`, `$VAEL_ARCH`, and `$VAEL_OS_FAMILY` are built in. Replace `$VAELRUN_OS` with `$VAEL_OS` (note `macos`, not `darwin`) and `$VAELRUN_ARCH` with `$VAEL_ARCH`.
+
+## What the runner supports
+
+- Pipelines (`|`) and short-circuit `&&` / `||`, with leading `!` pipeline negation
 - Parenthesized groups (`( ... )`)
 - `if`, `elseif` (`elif`, `else if`), and `else` blocks using `{ }`
-- Conditions: `true`, `false`, `-e`, `-f`, `-d`, `-z`, `-n`, comparisons, `!`, `&&`, and `||`
-- `switch` / `case` blocks
-- Command substitution (`$( ... )`)
-- Redirections (`>`, `>>`, `2>`, `2>>`, `<`, and `<(command)`)
-- Builtins that always run inside the script, even if a program of the same name is on `PATH`: `export`, `unset`, `dotenv`, `cd`, `pwd`, `cwd`, `pushd`, `popd`, `exit`, `true`, and `false`
-- Fallbacks for `echo`, `cat`, `print`, `printf`, and `which` when those names are absent from the script `PATH`
+- Conditions: `true`, `false`, `-e`, `-f`, `-d`, `-s`, `-L`, `-x`, `-z`, `-n`, string and numeric comparisons, `!`, `&&`, and `||`
+- `switch` / `case` blocks, `try` / `catch` blocks
+- `for` and `while` loops with `break` and `continue`
+- Command substitution (`$( ... )`) and checked arithmetic (`$(( ... ))`)
+- Parameter expansion: `${V:-fallback}`, `${V:=fallback}`, `${V:?msg}`, and `$$` for a literal `$`
+- Redirections: `>`, `>>`, `2>`, `2>>`, `<`, `2>&1`, `1>&2`, `&>`, `&>>`, `<<< WORD`, `<<EOF` / `<<'EOF'`, `< ( SCRIPT )`, and portable `/dev/null`
+- Positional arguments: `"$@"`, `$#`, `$1` .. `$N`, and `shift [N]`
+- `set -e` / `set +e` fail-fast control
+- Builtins that always run inside the script, even if a program of the same name is on `PATH`: `export`, `unset`, `dotenv`, `cd`, `pwd`, `cwd`, `pushd`, `popd`, `exit`, `true`, and `false`, `shift`, and `set`
+- Fallbacks for `echo`, `print`, `printf`, `cat`, `which`, `mkdir`, `sleep`, `rm`, `cp`, `mv`, and `touch` when those names are absent from the script `PATH`
+- Concurrent streaming pipelines: every stage of a multi-stage pipeline runs in an isolated scope
 
-Execution stops at the first top-level statement that returns a non-zero exit code, while `&&` and `||` continue to short-circuit within a single statement.
+With fail-fast on, execution stops after the first top-level statement that returns a non-zero exit code, while `&&` and `||` continue to short-circuit within a single statement. Use `set +e` to disable fail-fast for the rest of the script, and `set -e` to re-enable it.
 
 Semicolons end statements, just like newlines. `echo a; echo b` runs both commands.
 `&&` and `||` are unchanged. `#` starts a comment. `//` is not a comment.
@@ -70,6 +107,174 @@ default:
 - `default` must be last.
 - No match and no `default` does nothing and exits `0`.
 
+### Loops
+
+```sh
+for NAME in WORDS... {
+    echo "$NAME"
+}
+
+for ARG in "$@" {
+    echo "$ARG"
+}
+
+for N in 1..4 {
+    echo "$N"
+}
+
+for N in 1..=3 {
+    echo "$N"
+}
+```
+
+- `for NAME in WORDS... { ... }` iterates expanded words.
+- `for NAME in "$@" { ... }` iterates the positional arguments (see below).
+- Integer ranges: `START..END` is exclusive of `END`; `START..=END` is inclusive of `END`. A whole unquoted range is a `for` source only when it is the entire source.
+- `break` exits the innermost loop (or `switch`); `continue` continues the innermost loop. `break` and `continue` are rejected where no matching loop or `switch` is lexically active.
+- The loop variable's previous binding, including absence, is restored on exit.
+
+```sh
+for LINE in lines $(cat ./names.txt) {
+    echo "$LINE"
+}
+
+for LINE in lines < ./names.txt {
+    echo "$LINE"
+}
+```
+
+- `lines` splits on LF, strips a CR at end of line, and preserves interior empty lines without adding a blank after a final LF.
+- If a `lines $(...)` producer returns a non-zero status, its captured stdout is discarded, no loop body runs, and the `for` statement returns that status.
+
+```sh
+for FILE in glob "*.txt" {
+    echo "$FILE"
+}
+```
+
+- `glob "PATTERN"` is relative to the script working directory.
+- `*` matches zero or more characters and `?` matches one character, within each path component.
+- Results are relative paths with UTF-8 names, sorted by bytes.
+- Dotfiles and dot directories do not match.
+- `**`, absolute patterns, and `..` are rejected.
+- Subdirectory matching does not follow directory symlinks.
+
+```sh
+while -n "$TODO" {
+    echo "$TODO"
+    TODO=$(next-item)
+}
+```
+
+- `while CONDITION { ... }` reevaluates its condition for each iteration.
+- Resource limits: by default, a script gets 100,000 loop-body entries (including nested loops and `continue`) and a 5-minute (300-second) timeout. Exceeding a budget is a runtime error, never a catchable status.
+
+### Positional arguments
+
+The runner seeds `argv[0]` as `vrun`, followed by the arguments supplied by the caller. `$1` is the first user argument; `$#` is the number of user arguments. An unset positional expands to empty.
+
+- `"$@"` expands to zero or more arguments, preserving each argument boundary, including empty strings and embedded whitespace. It is valid in command argument lists and in `for` word lists; bare, embedded, or scalar-operand `$@` is a parse error.
+- `$#` is the count of user arguments.
+- `$1` .. `$N` are individual user arguments.
+- `shift [N]` removes `N` leading user arguments (default `1`). `shift 0` succeeds without a change; invalid counts fail.
+
+```sh
+echo "$#"
+echo "$1"
+for ARG in "$@" {
+    echo "$ARG"
+}
+shift
+echo "$1"
+```
+
+`.vrun` has no bash-style mutable array variables (`arr=(...)`). Use positional arguments (`"$@"`), word lists, or `lines` / `glob` in `for` loops instead.
+
+### Arithmetic and parameter expansion
+
+`$(( ... ))` evaluates checked signed 64-bit integer arithmetic: `+`, `-`, `*`, `/`, `%`, unary `+` / `-`, and parentheses, over decimal literals and numeric `$NAME` / `$1` / `$#` references. Multiplication, division, and remainder outrank addition and subtraction; equal precedence associates left-to-right. Division truncates toward zero. Overflow, division or remainder by zero, and non-numeric references are errors.
+
+```sh
+N=3
+echo $((N * 4 + 1))
+echo $(( $# + 1 ))
+```
+
+Parameter expansion:
+
+- `${V:-fallback}` (also spelled `${V:fallback}`) uses `fallback` if `V` is missing or empty.
+- `${V:=fallback}` additionally assigns `fallback` to `V`.
+- `${V:?msg}` makes a missing or empty `V` an error with message `msg`.
+- `$$` produces one literal `$` in expandable text.
+
+```sh
+echo "${NAME:-anon}"
+echo "${NAME:=anon}"
+echo "$$NAME"
+```
+
+### Conditions, tests, and fail-fast
+
+- A leading `!` on a pipeline maps a completed non-zero status to `0` and a completed zero status to `1`. It does not invert a runtime error.
+- `set -e` enables fail-fast; `set +e` disables it. Fail-fast starts from the runner's setting, stops after a failing completed list, and does not break `try` / `catch` handling.
+- Unary tests: `-e` exists, `-f` regular file, `-d` directory, `-s` nonempty file, `-L` symbolic link, `-x` executable, `-z` empty string, `-n` nonempty string.
+- Comparisons: `==`, `!=`, `<`, `<=`, `>`, `>=`. If both operands are signed decimal integers they compare exactly as 128-bit integers; otherwise, if both parse as finite binary64 numbers they compare numerically; otherwise they compare as untrimmed strings by UTF-8 bytes.
+
+### Pipelines
+
+Commands in a pipeline stream concurrently: each stage's stdout feeds the next stage's stdin, and the pipeline status is the final stage's status (there is no `pipefail`). Every stage of a multi-stage pipeline runs in an isolated scope with the same starting script state, so `cd`, `export`, `set`, and `shift` inside a pipeline stage do not change the parent script state. Move those commands out of the pipeline to change the parent state. A single-stage stateful builtin, and a `( ... )` group in its own isolated scope, follow their own scope rules. Redirections and child-process effects are not rolled back on failure.
+
+### Redirections
+
+Redirections can appear on commands and supported compound nodes, and are applied in source order before the command or block runs. Opening or truncating a file is an effect and is not undone if a later operation fails.
+
+| Form           | Meaning                                                                                         |
+|----------------|-------------------------------------------------------------------------------------------------|
+| `> FILE`       | Create or truncate the stdout destination                                                       |
+| `>> FILE`      | Append stdout to a file                                                                         |
+| `2> FILE`      | Create or truncate the stderr destination                                                       |
+| `2>> FILE`     | Append stderr to a file                                                                         |
+| `< FILE`       | Read stdin from a file                                                                          |
+| `2>&1`         | Duplicate the current stdout destination onto stderr at this point                              |
+| `1>&2`         | Duplicate the current stderr destination onto stdout at this point                              |
+| `&> FILE`      | Route stdout and stderr to a newly opened destination                                           |
+| `&>> FILE`     | Append stdout and stderr to a destination                                                       |
+| `<<< WORD`     | Supply a here-string as stdin (expanded word plus LF)                                           |
+| `<<EOF`        | Heredoc: read lines through the delimiter line; the body expands (`$VAR`, `$(...)`, `$((...))`) |
+| `<<'EOF'`      | Heredoc with a quoted delimiter: the body is literal                                            |
+| `< ( SCRIPT )` | Supply process-substitution stdout as stdin                                                     |
+| `/dev/null`    | Portable discard for writes and EOF for reads, on all platforms                                 |
+
+Source order matters for descriptor duplication:
+
+```sh
+cmd >out.txt 2>&1
+cmd 2>&1 >out.txt
+```
+
+- `>out.txt 2>&1` joins both streams in `out.txt`.
+- `2>&1 >out.txt` leaves stderr on the original stdout route, and only stdout goes to `out.txt`.
+
+```sh
+cat <<< "hello $NAME"
+
+cat <<EOF
+Dear $NAME,
+total=$((1 + 2))
+EOF
+
+cat <<'EOF'
+Dear $NAME,
+total=$((1 + 2))
+EOF
+
+diff ./expected.txt < ( ./actual )
+cmd >/dev/null 2>/dev/null
+```
+
+- Heredoc bodies are read after the header newline; the terminator line is not part of the body, and a missing terminator is a parse error.
+- An unquoted delimiter permits expansion without word splitting; a quoted delimiter makes the body literal.
+
 ### What the runner fills in
 
 A `.vrun` file does not need a system shell, and it does not need `echo` or `which` to be installed. The runner fills those gaps so the same file works on Linux, macOS, and Windows.
@@ -100,7 +305,17 @@ The first `echo` prints `hello`. The second prints `scoped`. The third prints `h
 
 When `mkdir` is not on the script `PATH`, the runner provides `mkdir` and `mkdir -p`. `mkdir dir` creates that one directory and fails if a parent is missing or it already exists. `mkdir -p` creates parents and succeeds if the directory already exists. Any other flag, including `-m`, fails and creates nothing. If `mkdir` is already on `PATH`, that program runs instead.
 
-Do not expect `ls`, `cp`, or `grep` inside a `.vrun` file; those are not filled in. For search, install ripgrep and call `rg`. For anything else, call a script or a program you installed.
+When each of these is not on the script `PATH`, the runner also provides a portable fallback (a program already on `PATH` takes precedence, except for the always-in-process language builtins above). All of them accept `--` to end option parsing, and unsupported options are rejected before any file effects:
+
+- `sleep`: one nonnegative decimal seconds operand, or an integral `ms` operand (for example `sleep 250ms`). It observes the runner timeout.
+- `rm`: `-r` / `-R`, `-f`, `-rf`. Refuses the filesystem root, does not traverse symlinks, rejects empty operands and operands ending in `.` or `..` (checked for all operands before anything is deleted, even with `-f`); `rm -f` still ignores a missing entry.
+- `cp`: `-r` / `-R` for recursive copies. Does not traverse symlinks or copy a file onto itself; only regular files may be overwritten by file copies. With an existing destination directory, the source basename is used under it.
+- `mv`: `-f` permits replacing a non-directory entry. Rename semantics, without a copy-on-cross-filesystem fallback. With an existing destination directory, the source basename is used under it.
+- `touch`: creates a file, or updates its modification time, without truncating contents. Rejects existing symlinks and other non-regular files, empty operands, and trailing-separator operands.
+
+Relative paths for these utilities resolve from the script working directory. They provide no filesystem confinement.
+
+Do not expect `ls` or `grep` inside a `.vrun` file; those are not filled in. For search, install ripgrep and call `rg`. For anything else, call a script or a program you installed.
 
 ```sh
 false || echo or-ok
@@ -169,42 +384,12 @@ remain errors and do not continue.
 
 `.vrun` scripts and inline script aliases receive the merged child environment and working directory (`-C`). Commands invoked inside a `.vrun` script or script alias are resolved by `neotales-exec-script` on `PATH` and are exempt from `vrun` `[trust]` checks.
 
-### Architecture
-
-- `vrun` sets `VAELRUN_ARCH` for a `.vrun` script.
-- If `VAELRUN_ARCH` is set, it is normalized.
-- If `ARCH` is missing or empty, it becomes that value.
-- If `ARCH` is set and `VAELRUN_ARCH` is not, `VAELRUN_ARCH` is the normalized `ARCH`.
-- In that case, `ARCH` is left unchanged.
-- If neither is set, both come from the host.
-
-Architecture names are matched without regard to case:
-
-| Input                                                         | VAELRUN_ARCH |
-|---------------------------------------------------------------|--------------|
-| `amd64`, `x86_64`, `x64`                                      | `amd64`      |
-| `amd32`, `x86`, `i386`, `i486`, `i586`, `i686`, `ia32`        | `amd32`      |
-| `arm64`, `aarch64`, `arm64ec`                                 | `arm64`      |
-| `arm32`, `arm`, `armv6`, `armv6l`, `armv7`, `armv7l`, `armhf` | `arm32`      |
-
-Any other value is lowercased and kept, so `riscv64` stays `riscv64`.
-- Installers use `ARCH` when set, otherwise `VAELRUN_ARCH`, otherwise the machine.
-- `amd64` selects the `x86_64` archive.
-- `arm64` selects the `aarch64` archive.
-- `amd32`, `arm32`, and any other name fail as an unsupported platform.
-
-```sh
-# ./scripts/arch.vrun
-echo "$VAELRUN_ARCH"
-echo "$ARCH"
-```
-
 ### XDG directories
 
 - `vrun` sets these for a `.vrun` script only when they are missing or empty.
 - A set value is kept.
 - The directories are not created.
-- Defaults use the host operating system, not a forced `VAELRUN_OS`.
+- Defaults use the host operating system ($VAEL_OS). A value already set in the environment is kept as given.
 - Home is `HOME`, or `USERPROFILE` when `HOME` is missing.
 - If neither home variable is set, defaults that need a home are skipped.
 
@@ -224,7 +409,7 @@ When you pass `--sudo` to a `.vrun` script or script alias, `vrun` checks `sudo`
 
 ## Built-in file runners
 
-For 35 other suffixes, `vrun` selects a host runtime through `neotales-run-script` (`0.0.0-alpha.6`), or through its own VaelJS registration, and checks that resolved runtime against [Trust](/guides/trust/) before spawning:
+For 35 other suffixes, `vrun` selects a host runtime through `neotales-run-script` (`0.1.0`), or through its own VaelJS registration, and checks that resolved runtime against [Trust](/guides/trust/) before spawning:
 
 | Category                  | Suffixes                                                                  | Host runtime and preference                                                                                    |
 |---------------------------|---------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------|
