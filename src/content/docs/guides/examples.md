@@ -124,7 +124,7 @@ vrun ./scripts/pick.vrun
 
 ## Branch on the host operating system
 
-`neotales-exec-script` (`0.1.0`) provides five immutable, script-only runtime facts directly in every `.vrun` script. They are read-only: they cannot be assigned, exported, unset, loaded via `dotenv`, assigned via `:=`, or used as a `for` loop variable, and they are not copied to child process environments.
+`neotales-exec-script` (`0.1.2`) provides five immutable, script-only runtime facts directly in every `.vrun` script. They are read-only: they cannot be assigned, exported, unset, loaded via `dotenv`, assigned via `:=`, or used as a `for` loop variable, and they are not copied to child process environments.
 
 | Builtin            | Value                                                                |
 |--------------------|----------------------------------------------------------------------|

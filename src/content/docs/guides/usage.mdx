@@ -113,7 +113,7 @@ When `open`, `start`, `run`, or `complete` appears as the first command token (w
 
 ## Pass arguments to a `.vrun` script
 
-Everything after the script token becomes its positional arguments in `neotales-exec-script` (`0.1.0`):
+Everything after the script token becomes its positional arguments in `neotales-exec-script` (`0.1.2`):
 
 ```sh
 vrun ./scripts/each.vrun alpha "b c"
@@ -133,7 +133,7 @@ echo "$1"
 - `"$@"` expands to zero or more arguments, preserving boundaries, empty strings, and whitespace, in command argument lists and in `for` word lists.
 - `$#` is the user argument count; `$1` .. `$N` are individual arguments; an unset positional expands to empty.
 - `shift [N]` removes `N` leading arguments (default `1`); `shift 0` changes nothing.
-- Inside the script, `$VAEL_OS`, `$VAEL_ARCH`, `$VAEL_OS_FAMILY`, `$VAEL_EXE_SUFFIX`, and `$VAEL_PATH_SEP` are read-only runtime facts provided by `neotales-exec-script 0.1.0`. Go templates (`gotmpl`) and Sprig were removed in `0.1.0`; `.vrun` has native loops, conditionals, `switch`, `try` / `catch`, checked arithmetic, and parameter defaults instead.
+- Inside the script, `$VAEL_OS`, `$VAEL_ARCH`, `$VAEL_OS_FAMILY`, `$VAEL_EXE_SUFFIX`, and `$VAEL_PATH_SEP` are read-only runtime facts provided by `neotales-exec-script 0.1.2`. Go templates (`gotmpl`) and Sprig were removed in `0.1.0`; `.vrun` has native loops, conditionals, `switch`, `try` / `catch`, checked arithmetic, and parameter defaults instead.
 - `.vrun` has no bash-style mutable array variables (`arr=(...)`); use `"$@"`, word lists, or `lines` / `glob` in `for` loops.
 
 See [Scripts](/guides/scripts/) for loops, redirections, arithmetic, fail-fast (`set -e` / `set +e`), and fallback utilities, and [Examples](/guides/examples/) for runnable recipes.

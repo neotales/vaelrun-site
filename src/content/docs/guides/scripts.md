@@ -17,7 +17,7 @@ vrun ./scripts/build.vrun
 
 ## A `.vrun` file is not a shell
 
-`vrun` strips a leading `#!` line if present and passes the remaining source directly to `neotales-exec-script` (`0.1.0`). Because `vrun` executes the script in-process rather than spawning the `#!` interpreter, `#!/usr/bin/env vrun` works on Unix without infinite recursion.
+`vrun` strips a leading `#!` line if present and passes the remaining source directly to `neotales-exec-script` (`0.1.2`). Because `vrun` executes the script in-process rather than spawning the `#!` interpreter, `#!/usr/bin/env vrun` works on Unix without infinite recursion.
 
 ## Go templates removed
 
@@ -25,7 +25,7 @@ Go templates (`gotmpl`) and Sprig functions were removed in `neotales-exec-scrip
 
 ## Runtime facts (`$VAEL_*`)
 
-`neotales-exec-script 0.1.0` provides five immutable, script-only runtime facts directly:
+`neotales-exec-script 0.1.2` provides five immutable, script-only runtime facts directly:
 
 | Builtin            | Value                                                                |
 |--------------------|----------------------------------------------------------------------|
@@ -299,7 +299,7 @@ The first `echo` prints `hello`. The second prints `scoped`. The third prints `h
 - `print` supports `-n`, `-r`, and `--`.
 - `printf` repeats a format and accepts the usual `%s`, `%d`, `%x`, and `%f` conversions.
 - `cat` reads files, `-`, and a pipe. It supports `-n`, `-b`, `-s`, and `-E`.
-- `which` searches the script `PATH`. On Windows it also honors `PATHEXT`. `-a` lists every match. In `neotales-exec-script 0.1.0`, a normal miss writes `which: command not found` to stderr (omitting raw `PATH` values) and exits `1`. `-s` writes nothing.
+- `which` searches the script `PATH`. On Windows it also honors `PATHEXT`. `-a` lists every match. In `neotales-exec-script 0.1.2`, a normal miss writes `which: command not found` to stderr (omitting raw `PATH` values) and exits `1`. `-s` writes nothing.
 
 `true` and `false` always run inside the script, like `cd` and `export`; a program of the same name on `PATH` does not replace them. Extra arguments are ignored. `true` exits `0`; `false` exits `1`.
 
@@ -409,7 +409,7 @@ When you pass `--sudo` to a `.vrun` script or script alias, `vrun` checks `sudo`
 
 ## Built-in file runners
 
-For 35 other suffixes, `vrun` selects a host runtime through `neotales-run-script` (`0.1.0`), or through its own VaelJS registration, and checks that resolved runtime against [Trust](/guides/trust/) before spawning:
+For 35 other suffixes, `vrun` selects a host runtime through `neotales-run-script` (`0.1.2`), or through its own VaelJS registration, and checks that resolved runtime against [Trust](/guides/trust/) before spawning:
 
 | Category                  | Suffixes                                                                  | Host runtime and preference                                                                                    |
 |---------------------------|---------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------|
