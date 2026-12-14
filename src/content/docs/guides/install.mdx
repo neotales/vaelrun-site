@@ -6,8 +6,9 @@ description: Install vrun with one command on Linux, macOS, or Windows, or build
 import { Aside, Tabs, TabItem } from "@astrojs/starlight/components";
 
 The installers fetch the newest published release, check the archive against
-`SHA256SUMS.txt`, and copy the single `vrun` binary into `~/.vaelrun/bin`
-(`%USERPROFILE%\.vaelrun\bin` on Windows).
+`SHA256SUMS.txt`, and copy the single `vrun` binary into the install directory:
+`~/.local/bin` on Linux and macOS, or `%LOCALAPPDATA%\Programs\bin` on Windows,
+unless overridden as described under [Choose a version or directory](#choose-a-version-or-directory).
 
 ## One command
 
@@ -41,7 +42,8 @@ binary rather than a Windows one. The same file is served from GitHub at
 </Tabs>
 
 The installer prints the directory it used. Add that directory to `PATH` to run
-`vrun` without the full path. The scripts never edit your shell profile.
+`vrun` without the full path — for example, add `~/.local/bin` on Linux and macOS,
+or `%LOCALAPPDATA%\Programs\bin` on Windows. The scripts never edit your shell profile.
 
 Verify the install:
 
@@ -51,12 +53,19 @@ vrun --version
 
 ## Choose a version or directory
 
-Both installers read two environment variables.
+Both installers read these environment variables.
 
 | Variable              | Effect                                                                                                                                             |
 |-----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
 | `VAELRUN_VERSION`     | Release to install. Accepts `0.0.0-alpha.5` or `v0.0.0-alpha.5`. Defaults to the newest release in [`latest.txt`](https://vaelrun.dev/latest.txt). |
-| `VAELRUN_INSTALL_DIR` | Directory that receives `vrun` (`vrun.exe` on Windows). Defaults to `~/.vaelrun/bin`.                                                              |
+| `VAELRUN_INSTALL_DIR` | Directory that receives `vrun` (`vrun.exe` on Windows). Explicit override; see precedence below.                                                   |
+| `XDG_BIN_HOME`        | User bin directory, honored on Linux, macOS, and Windows when `VAELRUN_INSTALL_DIR` is not set. See precedence below.                              |
+
+Install directory precedence:
+
+1. `VAELRUN_INSTALL_DIR` (explicit override)
+2. `XDG_BIN_HOME` (honored on Linux, macOS, and Windows)
+3. Platform default: `~/.local/bin` on Linux and macOS; `%LOCALAPPDATA%\Programs\bin` (`~/AppData/Local/Programs/bin`) on Windows.
 
 ```sh
 curl -fsSL https://vaelrun.dev/install.sh | VAELRUN_VERSION=v0.0.0-alpha.5 VAELRUN_INSTALL_DIR="$HOME/.local/bin" bash
@@ -64,7 +73,7 @@ curl -fsSL https://vaelrun.dev/install.sh | VAELRUN_VERSION=v0.0.0-alpha.5 VAELR
 
 ```powershell
 $env:VAELRUN_VERSION = 'v0.0.0-alpha.5'
-$env:VAELRUN_INSTALL_DIR = "$env:LOCALAPPDATA\vrun"
+$env:VAELRUN_INSTALL_DIR = "$env:LOCALAPPDATA\Programs\bin"
 irm https://vaelrun.dev/install.ps1 | iex
 ```
 

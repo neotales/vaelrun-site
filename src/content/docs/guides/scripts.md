@@ -393,15 +393,16 @@ remain errors and do not continue.
 - Home is `HOME`, or `USERPROFILE` when `HOME` is missing.
 - If neither home variable is set, defaults that need a home are skipped.
 
-| Variable          | Linux                                   | macOS                               | Windows                                             |
-|-------------------|-----------------------------------------|-------------------------------------|-----------------------------------------------------|
-| `XDG_CONFIG_HOME` | `$HOME/.config`                         | `$HOME/Library/Application Support` | `%APPDATA%`, or `$HOME\AppData\Roaming`             |
-| `XDG_DATA_HOME`   | `$HOME/.local/share`                    | `$HOME/Library/Application Support` | `%LOCALAPPDATA%`, or `$HOME\AppData\Local`          |
-| `XDG_STATE_HOME`  | `$HOME/.local/state`                    | `$HOME/Library/Application Support` | `%LOCALAPPDATA%`, or `$HOME\AppData\Local`          |
-| `XDG_CACHE_HOME`  | `$HOME/.cache`                          | `$HOME/Library/Caches`              | `%LOCALAPPDATA%`, or `$HOME\AppData\Local`          |
-| `XDG_CONFIG_DIRS` | `/etc/xdg`                              | `/Library/Application Support`      | `%PROGRAMDATA%`, or `C:\ProgramData`                |
-| `XDG_DATA_DIRS`   | `/usr/local/share:/usr/share`           | `/Library/Application Support`      | `%PROGRAMDATA%`, or `C:\ProgramData`                |
-| `XDG_RUNTIME_DIR` | `/run/user/$UID` only when `UID` is set | `TMPDIR`, or `/tmp`                 | `TEMP`, then `TMP`, then `$HOME\AppData\Local\Temp` |
+| Variable          | Linux                                   | macOS                               | Windows                                                              |
+|-------------------|-----------------------------------------|-------------------------------------|----------------------------------------------------------------------|
+| `XDG_CONFIG_HOME` | `$HOME/.config`                         | `$HOME/Library/Application Support` | `%APPDATA%`, or `$HOME\AppData\Roaming`                              |
+| `XDG_DATA_HOME`   | `$HOME/.local/share`                    | `$HOME/Library/Application Support` | `%LOCALAPPDATA%`, or `$HOME\AppData\Local`                           |
+| `XDG_STATE_HOME`  | `$HOME/.local/state`                    | `$HOME/Library/Application Support` | `%LOCALAPPDATA%`, or `$HOME\AppData\Local`                           |
+| `XDG_CACHE_HOME`  | `$HOME/.cache`                          | `$HOME/Library/Caches`              | `%LOCALAPPDATA%`, or `$HOME\AppData\Local`                           |
+| `XDG_CONFIG_DIRS` | `/etc/xdg`                              | `/Library/Application Support`      | `%PROGRAMDATA%`, or `C:\ProgramData`                                 |
+| `XDG_DATA_DIRS`   | `/usr/local/share:/usr/share`           | `/Library/Application Support`      | `%PROGRAMDATA%`, or `C:\ProgramData`                                 |
+| `XDG_RUNTIME_DIR` | `/run/user/$UID` only when `UID` is set | `TMPDIR`, or `/tmp`                 | `TEMP`, then `TMP`, then `$HOME\AppData\Local\Temp`                  |
+| `XDG_BIN_HOME`    | `$HOME/.local/bin`                      | `$HOME/.local/bin`                  | `%LOCALAPPDATA%\Programs\bin`, or `$HOME\AppData\Local\Programs\bin` |
 
 `XDG_CURRENT_DESKTOP` and `XDG_SESSION_TYPE` are not set.
 
