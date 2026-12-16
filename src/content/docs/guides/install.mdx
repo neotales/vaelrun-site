@@ -21,7 +21,7 @@ curl -fsSL https://vaelrun.dev/install.sh | bash
 
 `install.sh` runs in bash on Linux and macOS, and in Git Bash on Windows. The
 same file is served from GitHub at
-`https://raw.githubusercontent.com/neotales/vaelrun/dev/install.sh`.
+`https://raw.githubusercontent.com/vaelworks/vaelrun/dev/install.sh`.
 It starts with `#!/usr/bin/env bash`, and `install.ps1` starts with
 `#!/usr/bin/env pwsh`, so either file can be executed directly. Windows
 PowerShell still treats that first line as a comment.
@@ -36,7 +36,7 @@ irm https://vaelrun.dev/install.ps1 | iex
 `install.ps1` runs in Windows PowerShell and in PowerShell 7 on Linux and macOS.
 On Linux and macOS, run it with `pwsh`; it installs the matching Linux or macOS
 binary rather than a Windows one. The same file is served from GitHub at
-`https://raw.githubusercontent.com/neotales/vaelrun/dev/install.ps1`.
+`https://raw.githubusercontent.com/vaelworks/vaelrun/dev/install.ps1`.
 
   </TabItem>
 </Tabs>
@@ -111,13 +111,13 @@ Any other value is lowercased and kept.
 | `aarch64-pc-windows-msvc`   | `vrun-<version>-aarch64-pc-windows-msvc.zip`      |
 
 Releases live at
-`https://github.com/neotales/vaelrun/releases/download/v<version>/`. For
+`https://github.com/vaelworks/vaelrun/releases/download/v<version>/`. For
 `0.0.0-alpha.5` the release is
-[`v0.0.0-alpha.5`](https://github.com/neotales/vaelrun/releases/tag/v0.0.0-alpha.5),
+[`v0.0.0-alpha.5`](https://github.com/vaelworks/vaelrun/releases/tag/v0.0.0-alpha.5),
 and a download looks like:
 
 ```text
-https://github.com/neotales/vaelrun/releases/download/v0.0.0-alpha.5/vrun-0.0.0-alpha.5-x86_64-unknown-linux-gnu.tar.gz
+https://github.com/vaelworks/vaelrun/releases/download/v0.0.0-alpha.5/vrun-0.0.0-alpha.5-x86_64-unknown-linux-gnu.tar.gz
 ```
 
 Linux archives target `*-unknown-linux-gnu` and link dynamically against glibc.
@@ -141,7 +141,7 @@ the archive or unblocking a file. On Linux and macOS the installer does not call
 (`rust-toolchain.toml` pins `1.100.0`).
 
 ```sh
-git clone https://github.com/neotales/vaelrun.git
+git clone https://github.com/vaelworks/vaelrun.git
 cd vaelrun
 ```
 

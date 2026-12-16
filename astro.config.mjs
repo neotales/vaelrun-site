@@ -53,7 +53,7 @@ export default defineConfig({
         {
           icon: "github",
           label: "GitHub",
-          href: "https://github.com/neotales/vaelrun",
+          href: "https://github.com/vaelworks/vaelrun",
         },
       ],
       head: [

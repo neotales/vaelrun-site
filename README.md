@@ -1,6 +1,6 @@
 # vaelrun.dev (`vaelrun-site`)
 
-Documentation site for [Vaelrun](https://vaelrun.dev) (`vrun`), built with Astro and Starlight. The launcher source code lives in [neotales/vaelrun](https://github.com/neotales/vaelrun), maintained by [Neotales](https://neotales.dev).
+Documentation site for [Vaelrun](https://vaelrun.dev) (`vrun`), built with Astro and Starlight. The launcher source code lives in [vaelworks/vaelrun](https://github.com/vaelworks/vaelrun), maintained by [Neotales](https://neotales.dev).
 
 ## Prerequisites
 
